@@ -68,7 +68,7 @@ export default function Admin() {
           </div>
           {tab === 'entries' ? (
             <table className="admin-table">
-              <thead><tr><th>标题</th><th>类型</th><th>状态</th><th>日期</th><th>父条目</th><th>操作</th></tr></thead>
+              <thead><tr><th>标题</th><th>类型</th><th>状态</th><th>日期</th><th>上级记录</th><th>操作</th></tr></thead>
               <tbody>
                 {entries.map(e => (
                   <tr key={e.id}>

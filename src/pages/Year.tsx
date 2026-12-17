@@ -36,7 +36,7 @@ export default function Year() {
       <div className="page-head">
         <div className="page-kicker">Annual report</div>
         <h1 className="page-title">2027 年度回顾</h1>
-        <p className="page-sub">只统计最末级条目，不含被包含的父级系列。</p>
+        <p className="page-sub">只统计最末级条目，不含被包含的上级系列。</p>
       </div>
 
       <div className="stats-grid">

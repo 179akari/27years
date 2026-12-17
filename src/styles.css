@@ -107,6 +107,7 @@ img { display: block; max-width: 100%; }
 .card-body { padding: 10px 12px 14px; }
 .card-title { font-family: var(--serif); font-size: 15px; font-weight: 600; line-height: 1.4; }
 .card-sub { font-size: 11px; color: var(--ink-soft); margin-top: 3px; }
+.card-badge { display: inline-block; margin-top: 8px; font-size: 10px; letter-spacing: 1px; color: var(--green); border: 1px solid #c4d1c8; background: #f2f6f2; padding: 1px 8px; border-radius: 2px; }
 
 .breadcrumb { font-size: 12px; color: var(--ink-soft); margin-bottom: 20px; }
 .breadcrumb a:hover { color: var(--accent); }
@@ -172,6 +173,37 @@ img { display: block; max-width: 100%; }
 .btn-sm { padding: 4px 12px; font-size: 12px; }
 .form-actions { display: flex; gap: 12px; align-items: center; margin-top: 22px; flex-wrap: wrap; }
 .error-msg { color: var(--accent); font-size: 13px; }
+
+/* 可搜索的上级记录选择器 */
+.parent-picker { position: relative; }
+.pp-control {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  border: 1px solid var(--line-strong); background: #fff; padding: 8px 10px; border-radius: 2px;
+  text-align: left; font-size: 13px; outline: none;
+}
+.pp-control:hover, .pp-control:focus { border-color: var(--accent); }
+.pp-caret { font-size: 10px; color: var(--ink-faint); }
+.pp-panel {
+  position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0;
+  background: var(--card); border: 1px solid var(--line-strong); border-radius: 2px;
+  box-shadow: 0 6px 18px rgba(38,34,29,.12); padding: 8px;
+}
+.pp-search {
+  width: 100%; border: 1px solid var(--line-strong); background: #fff;
+  padding: 7px 10px; border-radius: 2px; outline: none; margin-bottom: 6px;
+}
+.pp-search:focus { border-color: var(--accent); }
+.pp-options { max-height: 240px; overflow-y: auto; }
+.pp-option {
+  display: flex; flex-direction: column; width: 100%; text-align: left;
+  background: transparent; border: none; border-bottom: 1px dashed var(--line);
+  padding: 7px 8px; border-radius: 2px;
+}
+.pp-option:hover { background: var(--paper); }
+.pp-option.on { background: var(--paper-2); }
+.pp-title { font-size: 13px; line-height: 1.4; }
+.pp-meta { font-size: 11px; color: var(--ink-faint); margin-top: 1px; }
+.pp-empty { padding: 14px; text-align: center; color: var(--ink-faint); font-size: 12px; }
 
 .admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .admin-table th, .admin-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
