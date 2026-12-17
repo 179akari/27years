@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase, parseBV, uploadImage } from '../supabase'
 import { fetchEntries } from '../data'
+import ParentPicker from './ParentPicker'
 import type { Entry, EntryType, EntrySubtype, EntryStatus } from '../types'
 
 const empty = (): Partial<Entry> => ({
@@ -61,8 +62,6 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
     } finally { setLoading(false) }
   }
 
-  const parentOptions = entries.filter(e => e.id !== id)
-
   return (
     <form className="form-card" onSubmit={save}>
       <div className="form-grid">
@@ -122,12 +121,14 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
           <label>BV 号（可手填）</label>
           <input value={form.bvid || ''} onChange={e => set('bvid', e.target.value || null)} />
         </div>
-        <div className="form-field">
-          <label>所属父条目（无限层级，可留空）</label>
-          <select value={form.parent_id || ''} onChange={e => set('parent_id', e.target.value || null)}>
-            <option value="">（顶层条目）</option>
-            {parentOptions.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
-          </select>
+        <div className="form-field full">
+          <label>所属上级记录（可搜索，无限层级，可留空）</label>
+          <ParentPicker
+            value={form.parent_id || null}
+            onChange={v => set('parent_id', v)}
+            entries={entries}
+            selfId={id}
+          />
         </div>
         <div className="form-field full">
           <label>标签（逗号分隔）</label>
