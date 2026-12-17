@@ -4,3 +4,6 @@ dist
 .DS_Store
 *.log
 *.tsbuildinfo
+导入教程.html
+dist*.zip
+nf_*.json
