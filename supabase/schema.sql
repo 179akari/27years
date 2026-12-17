@@ -70,6 +70,11 @@ create policy "characters_auth_write" on public.characters for all to authentica
 create policy "sources_public_read" on public.character_sources for select to anon, authenticated using (true);
 create policy "sources_auth_write" on public.character_sources for all to authenticated using (true) with check (true);
 
+-- 表级授权（关闭"自动授予新表 API 访问权限"时必须显式执行）
+grant usage on schema public to anon, authenticated;
+grant select on public.entries, public.characters, public.character_sources to anon;
+grant all on public.entries, public.characters, public.character_sources to authenticated;
+
 -- 5. 存储桶：条目封面 + 人物图片（公开读，登录用户写）
 insert into storage.buckets (id, name, public)
 values ('covers', 'covers', true), ('characters', 'characters', true)
