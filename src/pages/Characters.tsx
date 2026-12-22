@@ -3,10 +3,17 @@ import { Link, useParams } from 'react-router-dom'
 import { fetchCharacters, fetchEntries, fetchSources } from '../data'
 import type { Character, Entry } from '../types'
 import { monthKey } from '../data'
+import Pagination from '../components/Pagination'
+
+const PAGE_SIZE = 24
 
 export function Characters() {
   const [chars, setChars] = useState<Character[]>([])
+  const [page, setPage] = useState(1)
   useEffect(() => { fetchCharacters().then(setChars).catch(console.error) }, [])
+  const pageCount = Math.ceil(chars.length / PAGE_SIZE)
+  const safePage = Math.min(page, Math.max(1, pageCount))
+  const pageChars = chars.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
   return (
     <>
       <div className="page-head">
@@ -16,7 +23,7 @@ export function Characters() {
       </div>
       {chars.length === 0 ? <div className="empty">暂无人物</div> : (
         <div className="char-grid">
-          {chars.map(c => (
+          {pageChars.map(c => (
             <Link className="char-card" to={`/character/${c.id}`} key={c.id}>
               {c.image_url
                 ? <img className="char-photo" src={c.image_url} alt={c.name} loading="lazy" />
@@ -26,6 +33,7 @@ export function Characters() {
           ))}
         </div>
       )}
+      <Pagination total={chars.length} page={safePage} pageSize={PAGE_SIZE} onChange={p => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
     </>
   )
 }

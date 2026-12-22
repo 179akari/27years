@@ -1,14 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchEntries, buildTree } from '../data'
+import { fetchEntries, buildTree, formatDate } from '../data'
 import type { TreeNode } from '../data'
 import type { Entry, EntryType, EntrySubtype } from '../types'
 import { TYPE_LABEL, SUBTYPE_LABEL } from '../types'
+import Pagination from '../components/Pagination'
+
+const PAGE_SIZE = 24
 
 const TITLES: Record<string, string> = {
   reading: '阅读',
   watching: '观影',
   other: '其他',
+}
+const EN: Record<string, string> = {
+  reading: 'Reading',
+  watching: 'Watching',
+  other: 'Others',
 }
 
 /** 统计一个节点的全部后代数量（递归） */
@@ -19,6 +27,7 @@ function countDescendants(node: TreeNode): number {
 export default function Category({ type }: { type: EntryType }) {
   const [entries, setEntries] = useState<Entry[]>([])
   const [subtype, setSubtype] = useState<EntrySubtype | 'all'>('all')
+  const [page, setPage] = useState(1)
 
   useEffect(() => {
     fetchEntries().then(setEntries).catch(console.error)
@@ -31,10 +40,16 @@ export default function Category({ type }: { type: EntryType }) {
 
   const totalChildren = roots.reduce((sum, n) => sum + countDescendants(n), 0)
 
+  const pageCount = Math.ceil(roots.length / PAGE_SIZE)
+  const safePage = Math.min(page, Math.max(1, pageCount))
+  const pageRows = roots.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
+  const changeSubtype = (s: EntrySubtype | 'all') => { setSubtype(s); setPage(1) }
+
   return (
     <>
-      <div className="page-head">
-        <div className="page-kicker">Catalog · {type.toUpperCase()}</div>
+      <div className="page-head reveal">
+        <div className="page-kicker">Catalog · {EN[type]}</div>
         <h1 className="page-title">{TITLES[type]}</h1>
         <p className="page-sub">
           共 {roots.length} 组记录{totalChildren > 0 ? `，含 ${totalChildren} 条下级内容` : ''} · 点击系列查看包含的内容
@@ -42,10 +57,10 @@ export default function Category({ type }: { type: EntryType }) {
       </div>
 
       {type === 'other' && (
-        <div className="toolbar">
+        <div className="toolbar reveal-1">
           <div className="chip-row">
             {(['all', 'video', 'post', 'article'] as const).map(s => (
-              <button key={s} className={`chip ${subtype === s ? 'on' : ''}`} onClick={() => setSubtype(s)}>
+              <button key={s} className={`chip ${subtype === s ? 'on' : ''}`} onClick={() => changeSubtype(s)}>
                 {s === 'all' ? '全部' : SUBTYPE_LABEL[s]}
               </button>
             ))}
@@ -54,28 +69,35 @@ export default function Category({ type }: { type: EntryType }) {
       )}
 
       {roots.length === 0 ? <div className="empty">暂无记录</div> : (
-        <div className="grid-cards">
-          {roots.map(node => {
+        <div className="catalog">
+          {pageRows.map((node, i) => {
             const e = node.entry
             const childCount = countDescendants(node)
+            const date = formatDate(e.finished_at || e.started_at)
+            const no = (safePage - 1) * PAGE_SIZE + i + 1
             return (
-              <Link className="card" to={`/item/${e.id}`} key={e.id}>
+              <Link className="catalog-row" to={`/item/${e.id}`} key={e.id}>
+                <span className="catalog-no">{String(no).padStart(2, '0')}</span>
                 {e.cover_url
-                  ? <img className="card-cover" src={e.cover_url} alt={e.title} loading="lazy" />
-                  : <div className="card-cover ph">{e.title.slice(0, 1)}</div>}
-                <div className="card-body">
-                  <div className="card-title">{e.title}</div>
-                  <div className="card-sub">
-                    {e.creator || TYPE_LABEL[e.type]}
-                    {e.subtype ? ` · ${SUBTYPE_LABEL[e.subtype]}` : ''}
+                  ? <img className="catalog-thumb" src={e.cover_url} alt={e.title} loading="lazy" />
+                  : <div className="catalog-thumb ph">{e.title.slice(0, 1)}</div>}
+                <div className="catalog-main">
+                  <div className="catalog-title">{e.title}</div>
+                  <div className="catalog-meta">
+                    <span>{e.creator || TYPE_LABEL[e.type]}</span>
+                    {e.subtype && <span>{SUBTYPE_LABEL[e.subtype]}</span>}
+                    {date && <span>{date}</span>}
                   </div>
-                  {childCount > 0 && <div className="card-badge">含 {childCount} 条</div>}
                 </div>
+                {childCount > 0
+                  ? <span className="catalog-badge">含 {childCount} 条</span>
+                  : <span className="catalog-count">{TYPE_LABEL[e.type]}</span>}
               </Link>
             )
           })}
         </div>
       )}
+      <Pagination total={roots.length} page={safePage} pageSize={PAGE_SIZE} onChange={p => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
     </>
   )
 }

@@ -6,4 +6,8 @@ dist
 *.tsbuildinfo
 导入教程.html
 dist*.zip
+27years-netlify-dist.zip
+人物志导入_空白模板.html
 nf_*.json
+.edge-*
+.preview-*
