@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase, parseBV, uploadImage } from '../supabase'
+import { supabase, parseBV, uploadImage, compressImage } from '../supabase'
 import { fetchEntries } from '../data'
 import ParentPicker from './ParentPicker'
 import type { Entry, EntryType, EntrySubtype, EntryStatus } from '../types'
@@ -15,6 +15,7 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
   const [entries, setEntries] = useState<Entry[]>([])
   const [tagText, setTagText] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [fileHint, setFileHint] = useState('')
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -30,6 +31,19 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
   }, [id])
 
   const set = (k: keyof Entry, v: unknown) => setForm(f => ({ ...f, [k]: v }))
+
+  function onFileChange(f: File | null) {
+    setFile(f)
+    setFileHint('')
+    if (!f) return
+    setFileHint('正在优化图片…')
+    compressImage(f).then(c => {
+      const kb = (n: number) => `${(n / 1024).toFixed(0)} KB`
+      setFileHint(c === f
+        ? `原图 ${kb(f.size)}（保留原格式）`
+        : `原图 ${kb(f.size)} → 压缩后 ${kb(c.size)}，省 ${Math.round((1 - c.size / f.size) * 100)}%`)
+    }).catch(() => setFileHint('图片优化失败，保存时将重试'))
+  }
 
   function onSourceChange(v: string) {
     set('source_url', v || null)
@@ -139,8 +153,9 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
           <textarea value={form.note || ''} onChange={e => set('note', e.target.value)} />
         </div>
         <div className="form-field full">
-          <label>封面图片</label>
-          <input type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] || null)} />
+          <label>封面图片（自动压缩为 WebP，长边不超过 1400px）</label>
+          <input type="file" accept="image/*" onChange={e => onFileChange(e.target.files?.[0] || null)} />
+          {fileHint && <span className="form-hint">{fileHint}</span>}
           {form.cover_url && <span className="form-hint">已有封面：{form.cover_url.slice(-24)}</span>}
         </div>
       </div>

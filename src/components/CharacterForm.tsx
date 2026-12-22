@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase, uploadImage } from '../supabase'
+import { supabase, uploadImage, compressImage } from '../supabase'
 import { fetchEntries, fetchSources } from '../data'
 import type { Character, Entry } from '../types'
 
@@ -8,6 +8,7 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
   const [entries, setEntries] = useState<Entry[]>([])
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [file, setFile] = useState<File | null>(null)
+  const [fileHint, setFileHint] = useState('')
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -50,6 +51,19 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
     finally { setLoading(false) }
   }
 
+  function onFileChange(f: File | null) {
+    setFile(f)
+    setFileHint('')
+    if (!f) return
+    setFileHint('正在优化图片…')
+    compressImage(f).then(c => {
+      const kb = (n: number) => `${(n / 1024).toFixed(0)} KB`
+      setFileHint(c === f
+        ? `原图 ${kb(f.size)}（保留原格式）`
+        : `原图 ${kb(f.size)} → 压缩后 ${kb(c.size)}，省 ${Math.round((1 - c.size / f.size) * 100)}%`)
+    }).catch(() => setFileHint('图片优化失败，保存时将重试'))
+  }
+
   function toggleEntry(eid: string) {
     setSelected(s => {
       const n = new Set(s)
@@ -71,8 +85,9 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
             placeholder="何时何地认识这个角色，为什么记住他…" />
         </div>
         <div className="form-field full">
-          <label>人物图片（一张主图）</label>
-          <input type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] || null)} />
+          <label>人物图片（一张主图，自动压缩为 WebP）</label>
+          <input type="file" accept="image/*" onChange={e => onFileChange(e.target.files?.[0] || null)} />
+          {fileHint && <span className="form-hint">{fileHint}</span>}
           {form.image_url && <span className="form-hint">已有图片：{form.image_url.slice(-24)}</span>}
         </div>
         <div className="form-field full">
