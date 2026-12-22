@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase, parseBV, uploadImage, compressImage } from '../supabase'
+import { supabase, parseBV, extractUrl, uploadImage, compressImage } from '../supabase'
 import { fetchEntries } from '../data'
 import ParentPicker from './ParentPicker'
 import type { Entry, EntryType, EntrySubtype, EntryStatus } from '../types'
@@ -46,7 +46,8 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
   }
 
   function onSourceChange(v: string) {
-    set('source_url', v || null)
+    const url = extractUrl(v)
+    set('source_url', url)
     const bv = parseBV(v)
     if (bv) set('bvid', bv)
   }
@@ -127,8 +128,8 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
           <input type="date" value={form.finished_at || ''} onChange={e => set('finished_at', e.target.value || null)} />
         </div>
         <div className="form-field full">
-          <label>来源链接（B 站视频可直接粘贴，自动解析 BV 号）</label>
-          <input value={form.source_url || ''} onChange={e => onSourceChange(e.target.value)} placeholder="https://www.bilibili.com/video/BV…" />
+          <label>来源链接（可直接粘贴整段分享文案，自动提取链接与 BV 号）</label>
+          <input value={form.source_url || ''} onChange={e => onSourceChange(e.target.value)} placeholder="粘贴 B 站分享文案或 https://…" />
           {form.bvid && <span className="form-hint">已解析 BV 号：{form.bvid}</span>}
         </div>
         <div className="form-field">

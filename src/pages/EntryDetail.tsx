@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchEntries, fetchCharacters, fetchSources, buildTree, formatDate, stars } from '../data'
+import { extractUrl } from '../supabase'
 import type { Entry, Character } from '../types'
 import { TYPE_LABEL, SUBTYPE_LABEL, STATUS_LABEL } from '../types'
 import EntryTree from '../components/EntryTree'
@@ -66,7 +67,7 @@ export default function EntryDetail() {
             <dt>开始</dt><dd>{formatDate(entry.started_at)}</dd>
             <dt>完成</dt><dd>{formatDate(entry.finished_at)}</dd>
             {entry.bvid && <><dt>BV 号</dt><dd>{entry.bvid}</dd></>}
-            {entry.source_url && <><dt>来源</dt><dd><a href={entry.source_url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>打开原链接 ↗</a></dd></>}
+            {extractUrl(entry.source_url) && <><dt>来源</dt><dd><a href={extractUrl(entry.source_url)!} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)' }}>打开原链接 ↗</a></dd></>}
             {entry.tags.length > 0 && <><dt>标签</dt><dd>{entry.tags.map(t => <Link className="entry-tag" to={`/tag/${encodeURIComponent(t)}`} key={t} style={{ marginRight: 6 }}>{t}</Link>)}</dd></>}
           </dl>
 

@@ -11,6 +11,16 @@ export function parseBV(input: string): string | null {
   return m ? m[0] : null
 }
 
+/** 从分享文案中提取第一个可用的 http(s) 链接，兼容整段复制的 B 站分享文本 */
+export function extractUrl(input: string | null | undefined): string | null {
+  if (!input) return null
+  const s = input.trim()
+  if (/^https?:\/\/\S+$/i.test(s)) return s
+  const m = s.match(/https?:\/\/[^\s\u3000-\u303f\uff00-\uffef<>「」【】（）()]+/i)
+  if (!m) return /^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test(s) ? `https://${s}` : null
+  return m[0].replace(/[.,;:!?，。；：！？、]+$/, '')
+}
+
 /** 上传前压缩的最大边长与 WebP 质量 */
 const MAX_EDGE = 1400
 const WEBP_QUALITY = 0.82
