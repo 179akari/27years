@@ -419,13 +419,6 @@ img { display: block; max-width: 100%; }
 .catalog-meta { font-size: 11px; color: var(--ink-soft); margin-top: 3px; display: flex; gap: 10px; flex-wrap: wrap; }
 .catalog-count { font-family: var(--script); font-size: 16px; color: var(--ink-soft); }
 .catalog-badge { font-size: 11px; font-family: var(--text); padding: 3px 11px; border-radius: 999px; background: var(--butter); color: #8A6D2F; border: 1px solid #E5CF93; white-space: nowrap; }
-.catalog-card { display: grid; gap: 0; }
-.catalog-card .catalog-row { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.catalog-preview {
-  margin: 0 16px 0 70px; padding: 8px 14px 10px;
-  border: 2px solid var(--border); border-top: 1px dashed var(--line-strong);
-  border-radius: 0 0 10px 10px; background: rgba(255, 253, 248, .72);
-}
 .catalog-path { color: #A85873; font-family: var(--kai); }
 .search-results { margin-bottom: 28px; }
 .search-bar { display: flex; align-items: center; flex: 1; min-width: 200px; position: relative; }
@@ -519,22 +512,63 @@ img { display: block; max-width: 100%; }
 .detail-fields dd { margin: 0; }
 .detail-note { font-family: var(--kai); font-size: 15px; white-space: pre-line; line-height: 1.9; border-top: 2px dashed var(--line-strong); padding-top: 18px; margin-top: 18px; }
 
-/* ============ 树形（详情内保留） ============ */
-.tree-node { border-left: 2px dashed var(--pink-line); padding-left: 16px; margin-left: 4px; }
-.tree-children { margin-left: 10px; }
-.tree-toggle { background: var(--pink-l); border: 1.5px solid var(--pink-line); color: #A85873; font-family: var(--text); font-size: 12px; padding: 1px 10px; border-radius: 999px; }
-.tree-toggle:hover { background: var(--pink-d); color: #fff; }
-.tree-item { padding: 8px 0; border-bottom: 1px dashed var(--line); }
-.tree-item-title { font-family: var(--text); font-size: 15px; }
-.tree-item-title a:hover { color: var(--pink-d); }
-.tree-item-meta { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
-.tree-sub-count { font-size: 11px; color: var(--ink-soft); margin-left: 6px; font-family: var(--kai); }
-.tree-more {
-  display: inline-block; margin: 6px 0 2px; font-size: 12px; font-family: var(--text);
-  color: #A85873; background: var(--pink-l); border: 1.5px dashed var(--pink-line);
-  border-radius: 999px; padding: 2px 12px;
+/* ============ 详情「包含内容」：折叠手风琴 + 逐级展开 ============ */
+.contents {
+  background: var(--card); border: 2px solid var(--border); border-radius: 14px;
+  box-shadow: 2px 3px 0 rgba(168, 155, 140, .26); overflow: hidden;
 }
-.tree-more:hover { background: var(--pink-d); color: #fff; }
+.contents-head {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 18px;
+  background: linear-gradient(90deg, var(--mint-l), var(--pink-l)); border: 0; text-align: left;
+}
+.contents-head h2 { font-family: var(--title); font-size: 20px; margin: 0; }
+.contents-meta { font-size: 11px; color: var(--ink-soft); }
+.chev {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 12px;
+  color: #A85873; border: 1.5px solid var(--pink-line); background: var(--card);
+  border-radius: 999px; padding: 2px 12px; white-space: nowrap;
+}
+.chev i { display: inline-block; font-style: normal; transition: transform .25s var(--ease); }
+.contents.open .chev i { transform: rotate(90deg); }
+.contents-body { display: none; padding: 14px 18px 18px; border-top: 2px dashed var(--line); }
+.contents.open .contents-body { display: block; }
+.mode-tip {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: 11px; color: var(--ink-soft); margin-bottom: 10px; flex-wrap: wrap;
+}
+.mode-btn {
+  border: 1.5px solid var(--pink-line); background: var(--pink-l); color: #A85873;
+  border-radius: 999px; padding: 3px 12px; font-size: 11px;
+}
+.mode-btn:hover { background: var(--pink-d); color: #fff; }
+.tnode { border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--cream); margin-bottom: 8px; }
+.trow { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
+.trow:hover { background: var(--pink-l); border-radius: 9px; }
+.tnum { font-family: var(--hand); font-size: 18px; color: var(--pink-d); min-width: 18px; }
+.tmain { flex: 1; min-width: 0; }
+.ttitle { font-family: var(--text); font-size: 15px; font-weight: 700; line-height: 1.4; }
+.ttitle a:hover { color: var(--pink-d); }
+.tmeta { font-size: 11px; color: var(--ink-soft); }
+.tbadge {
+  font-size: 10px; padding: 2px 9px; border-radius: 999px; background: var(--butter);
+  color: #8A6D2F; border: 1px solid #E5CF93; white-space: nowrap;
+}
+.expand-btn {
+  border: 1.5px solid var(--mint); background: var(--mint-l); color: #4E8C89;
+  border-radius: 999px; padding: 2px 10px; font-size: 11px; white-space: nowrap;
+}
+.expand-btn:hover { background: var(--mint); }
+.expand-btn i { display: inline-block; font-style: normal; transition: transform .2s var(--ease); margin-right: 3px; }
+.expand-btn[aria-expanded="true"] i { transform: rotate(90deg); }
+.tchildren { margin: 0 12px 10px 34px; padding-left: 12px; border-left: 2px dashed var(--pink-line); }
+.tchildren .tnode { background: var(--card); }
+.more-link {
+  display: inline-flex; align-items: center; margin: 2px 0 8px 12px; font-size: 12px;
+  color: #A85873; background: var(--pink-l); border: 1.5px dashed var(--pink-line);
+  border-radius: 999px; padding: 4px 14px;
+}
+.more-link:hover { background: var(--pink-d); color: #fff; }
+.contents-body .pagination { margin-top: 12px; }
 
 /* ============ 人物 / 标签 ============ */
 .char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 22px; }
@@ -645,7 +679,10 @@ img { display: block; max-width: 100%; }
   .page-title { font-size: 30px; }
   .catalog-row { grid-template-columns: 36px 1fr auto; gap: 12px; }
   .catalog-thumb { display: none; }
-  .catalog-preview { margin: 0 10px 0 14px; padding: 6px 10px 8px; }
+  .contents-head { flex-wrap: wrap; }
+  .contents-meta { width: 100%; order: 3; }
+  .tchildren { margin-left: 12px; }
+  .tbadge { display: none; }
   .container { padding: 30px 18px 64px; }
   .toc-inner { padding: 10px 14px; gap: 6px; }
   .toc-item { padding: 4px 12px; }

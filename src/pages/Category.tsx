@@ -5,7 +5,6 @@ import type { TreeNode } from '../data'
 import type { Entry, EntryType, EntrySubtype } from '../types'
 import { TYPE_LABEL, SUBTYPE_LABEL } from '../types'
 import Pagination from '../components/Pagination'
-import EntryTree from '../components/EntryTree'
 import { EntrySearchResults, SearchBar } from '../components/EntrySearch'
 
 const PAGE_SIZE = 20
@@ -36,7 +35,7 @@ export default function Category({ type }: { type: EntryType }) {
     fetchEntries().then(setEntries).catch(console.error)
   }, [])
 
-  // 只显示第一层（顶层）记录；每层预览最多 3 条，更多点进详情
+  // 只显示第一层（顶层）记录；下级内容在条目详情页的「包含内容」中逐级展开
   const roots = useMemo(() => buildTree(entries).filter(n =>
     n.entry.type === type && (subtype === 'all' || n.entry.subtype === subtype)
   ), [entries, type, subtype])
@@ -57,7 +56,7 @@ export default function Category({ type }: { type: EntryType }) {
         <div className="page-kicker">Catalog · {EN[type]}</div>
         <h1 className="page-title">{TITLES[type]}</h1>
         <p className="page-sub">
-          共 {roots.length} 组记录{totalChildren > 0 ? `，含 ${totalChildren} 条下级内容` : ''} · 每层预览 3 条，更多请点进详情
+          共 {roots.length} 组记录{totalChildren > 0 ? `，含 ${totalChildren} 条下级内容` : ''} · 点进条目查看包含内容
         </p>
       </div>
 
@@ -86,30 +85,23 @@ export default function Category({ type }: { type: EntryType }) {
             const date = formatDate(e.finished_at || e.started_at)
             const no = (safePage - 1) * PAGE_SIZE + i + 1
             return (
-              <div className="catalog-card" key={e.id}>
-                <Link className="catalog-row" to={`/item/${e.id}`}>
-                  <span className="catalog-no">{String(no).padStart(2, '0')}</span>
-                  {e.cover_url
-                    ? <img className="catalog-thumb" src={e.cover_url} alt={e.title} loading="lazy" />
-                    : <div className="catalog-thumb ph">{e.title.slice(0, 1)}</div>}
-                  <div className="catalog-main">
-                    <div className="catalog-title">{e.title}</div>
-                    <div className="catalog-meta">
-                      <span>{e.creator || TYPE_LABEL[e.type]}</span>
-                      {e.subtype && <span>{SUBTYPE_LABEL[e.subtype]}</span>}
-                      {date && <span>{date}</span>}
-                    </div>
+              <Link className="catalog-row" to={`/item/${e.id}`} key={e.id}>
+                <span className="catalog-no">{String(no).padStart(2, '0')}</span>
+                {e.cover_url
+                  ? <img className="catalog-thumb" src={e.cover_url} alt={e.title} loading="lazy" />
+                  : <div className="catalog-thumb ph">{e.title.slice(0, 1)}</div>}
+                <div className="catalog-main">
+                  <div className="catalog-title">{e.title}</div>
+                  <div className="catalog-meta">
+                    <span>{e.creator || TYPE_LABEL[e.type]}</span>
+                    {e.subtype && <span>{SUBTYPE_LABEL[e.subtype]}</span>}
+                    {date && <span>{date}</span>}
                   </div>
-                  {childCount > 0
-                    ? <span className="catalog-badge">含 {childCount} 条</span>
-                    : <span className="catalog-count">{TYPE_LABEL[e.type]}</span>}
-                </Link>
-                {node.children.length > 0 && (
-                  <div className="catalog-preview">
-                    <EntryTree nodes={node.children} limit={3} moreTo={`/item/${e.id}`} />
-                  </div>
-                )}
-              </div>
+                </div>
+                {childCount > 0
+                  ? <span className="catalog-badge">含 {childCount} 条</span>
+                  : <span className="catalog-count">{TYPE_LABEL[e.type]}</span>}
+              </Link>
             )
           })}
         </div>

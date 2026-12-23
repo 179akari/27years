@@ -105,10 +105,6 @@ export default function Home() {
       {recent.length === 0 ? (
         <div className="empty">还没有带封面的记录，登录后到「管理」添加封面就会显示在这里。</div>
       ) : <Filmstrip list={recent} />}
-
-      <div className="toolbar reveal-1" style={{ justifyContent: 'flex-end' }}>
-        <Link className="chip" to="/watching">浏览全部观影 →</Link>
-      </div>
     </>
   )
 }
