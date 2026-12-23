@@ -92,22 +92,22 @@ export default function EntryDetail() {
     return (
       <div className="tnode" key={key}>
         <div className="trow">
-          <span className="tnum">{depth > 0 ? '↳' : ''}</span>
-          <div className="tmain">
-            <div className="ttitle"><Link to={`/item/${e.id}`}>{e.title}</Link></div>
-            <div className="tmeta">
-              {TYPE_LABEL[e.type]}{e.subtype ? ` · ${SUBTYPE_LABEL[e.subtype]}` : ''}
-              {date && ` · ${date}`}
-              {e.bvid && ` · ${e.bvid}`}
+          <Link className="trow-link" to={`/item/${e.id}`}>
+            <span className="tnum">{depth > 0 ? '↳' : ''}</span>
+            <div className="tmain">
+              <div className="ttitle">{e.title}</div>
+              <div className="tmeta">
+                {TYPE_LABEL[e.type]}{e.subtype ? ` · ${SUBTYPE_LABEL[e.subtype]}` : ''}
+                {date && ` · ${date}`}
+                {e.bvid && ` · ${e.bvid}`}
+              </div>
             </div>
-          </div>
+            {kids.length > 0 && <span className="tbadge">{kids.length} 条下级</span>}
+          </Link>
           {kids.length > 0 && (
-            <>
-              <span className="tbadge">{kids.length} 条下级</span>
-              <button className="expand-btn" aria-expanded={isOpen} onClick={() => toggleNode(key)}>
-                <i>▸</i>{isOpen ? '收起' : '展开下级'}
-              </button>
-            </>
+            <button className="expand-btn" aria-expanded={isOpen} onClick={() => toggleNode(key)}>
+              <i>▸</i>{isOpen ? '收起' : '展开下级'}
+            </button>
           )}
         </div>
         {kids.length > 0 && isOpen && (

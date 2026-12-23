@@ -543,11 +543,16 @@ img { display: block; max-width: 100%; }
 .mode-btn:hover { background: var(--pink-d); color: #fff; }
 .tnode { border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--cream); margin-bottom: 8px; }
 .trow { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
-.trow:hover { background: var(--pink-l); border-radius: 9px; }
+.trow:hover, .trow:active { background: var(--pink-l); border-radius: 9px; }
+.trow-link {
+  display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: rgba(230, 147, 177, .22);
+}
+.trow-link:active { opacity: .7; }
 .tnum { font-family: var(--hand); font-size: 18px; color: var(--pink-d); min-width: 18px; }
 .tmain { flex: 1; min-width: 0; }
 .ttitle { font-family: var(--text); font-size: 15px; font-weight: 700; line-height: 1.4; }
-.ttitle a:hover { color: var(--pink-d); }
+.trow-link:hover .ttitle { color: var(--pink-d); }
 .tmeta { font-size: 11px; color: var(--ink-soft); }
 .tbadge {
   font-size: 10px; padding: 2px 9px; border-radius: 999px; background: var(--butter);
@@ -556,6 +561,7 @@ img { display: block; max-width: 100%; }
 .expand-btn {
   border: 1.5px solid var(--mint); background: var(--mint-l); color: #4E8C89;
   border-radius: 999px; padding: 2px 10px; font-size: 11px; white-space: nowrap;
+  touch-action: manipulation; -webkit-tap-highlight-color: rgba(172, 230, 230, .3);
 }
 .expand-btn:hover { background: var(--mint); }
 .expand-btn i { display: inline-block; font-style: normal; transition: transform .2s var(--ease); margin-right: 3px; }

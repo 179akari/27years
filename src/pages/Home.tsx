@@ -61,7 +61,7 @@ function Filmstrip({ list }: { list: Entry[] }) {
   return (
     <section className="filmstrip reveal">
       <div className="film-head">
-        <span className="month-label">最近记录 · Latest {list.length}</span>
+        <span className="month-label">最近记录</span>
         <span className="count">FRAME × {list.length}</span>
       </div>
       <div className="film-frames">
