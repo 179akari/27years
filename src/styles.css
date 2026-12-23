@@ -652,6 +652,34 @@ img { display: block; max-width: 100%; }
 .source-check-title { line-height: 1.4; }
 .source-check-path { font-size: 10px; color: var(--ink-soft); font-family: var(--kai); }
 
+/* 标签选择器：历史标签点选 + 自由输入 */
+.tag-picker { display: flex; flex-direction: column; gap: 7px; }
+.tag-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.tag-picker-filter {
+  width: 150px; padding: 4px 9px !important; font-size: 11px; border-radius: 999px !important;
+  border: 1px solid var(--line-strong) !important;
+}
+.tag-picker-filter:focus { border-color: var(--pink-d) !important; box-shadow: 0 0 0 2px rgba(230, 147, 177, .16) !important; }
+.tag-suggest {
+  display: flex; flex-wrap: wrap; gap: 7px; padding: 10px;
+  border: 1.5px solid var(--line); border-radius: 10px; background: var(--cream);
+}
+.tag-chip {
+  font-family: var(--text); font-size: 12px; line-height: 1.2;
+  color: #6F655A; background: var(--card); border: 1.5px solid var(--pink-line);
+  padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  transition: transform .16s var(--ease), background .16s, border-color .16s, color .16s;
+}
+.tag-chip:hover { transform: translateY(-2px); background: var(--pink-l); border-color: var(--pink-d); }
+.tag-chip.on { background: var(--mint); border-color: #4E8C74; color: #2E5F4B; }
+.tag-chip.on:hover { background: var(--mint-s); }
+.tag-chip-count { font-size: 10px; opacity: .55; margin-left: 4px; }
+.tag-picker-more {
+  align-self: flex-start; background: none; border: none; padding: 0;
+  font-family: var(--text); font-size: 11px; color: var(--pink-d); cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+
 /* ============ 分页 ============ */
 .pagination {
   display: flex; align-items: center; justify-content: center; gap: 10px;

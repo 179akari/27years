@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase, parseBV, extractUrl, uploadImage, compressImage } from '../supabase'
 import { fetchEntries } from '../data'
 import ParentPicker from './ParentPicker'
+import TagPicker, { splitTags } from './TagPicker'
 import type { Entry, EntryType, EntrySubtype, EntryStatus } from '../types'
 
 const empty = (): Partial<Entry> => ({
@@ -62,7 +63,7 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
         type: form.type, subtype: form.subtype || null, title: form.title,
         creator: form.creator || null, status: form.status, rating: form.rating,
         started_at: form.started_at || null, finished_at: form.finished_at || null,
-        tags: tagText.split(/[,，]/).map(t => t.trim()).filter(Boolean),
+        tags: splitTags(tagText),
         note: form.note || null, cover_url: coverUrl, source_url: form.source_url || null,
         bvid: form.bvid || null, parent_id: form.parent_id || null, year: form.year || 2027,
         updated_at: new Date().toISOString(),
@@ -146,8 +147,8 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
           />
         </div>
         <div className="form-field full">
-          <label>标签（逗号分隔）</label>
-          <input value={tagText} onChange={e => setTagText(e.target.value)} placeholder="游戏, 剧情, 年度精选" />
+          <label>标签（可点选用过的标签，也可直接输入，逗号分隔）</label>
+          <TagPicker value={tagText} onChange={setTagText} entries={entries} />
         </div>
         <div className="form-field full">
           <label>短评 / 笔记 / 剧情 summary</label>
