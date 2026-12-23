@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { supabase, parseBV, extractUrl, uploadImage, compressImage } from '../supabase'
-import { fetchEntries } from '../data'
+import { fetchEntries, fetchSources } from '../data'
 import ParentPicker from './ParentPicker'
 import TagPicker, { splitTags } from './TagPicker'
+import CharacterPicker from './CharacterPicker'
 import type { Entry, EntryType, EntrySubtype, EntryStatus } from '../types'
 
 const empty = (): Partial<Entry> => ({
@@ -15,6 +16,7 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
   const [form, setForm] = useState<Partial<Entry>>(empty())
   const [entries, setEntries] = useState<Entry[]>([])
   const [tagText, setTagText] = useState('')
+  const [selectedChars, setSelectedChars] = useState<Set<string>>(new Set())
   const [file, setFile] = useState<File | null>(null)
   const [fileHint, setFileHint] = useState('')
   const [msg, setMsg] = useState('')
@@ -22,13 +24,16 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
 
   useEffect(() => { fetchEntries().then(setEntries).catch(console.error) }, [])
   useEffect(() => {
-    if (!id) { setForm(empty()); return }
+    if (!id) { setForm(empty()); setTagText(''); setSelectedChars(new Set()); return }
     supabase.from('entries').select('*').eq('id', id).single().then(({ data }) => {
       if (data) {
         setForm(data as Entry)
         setTagText((data.tags || []).join(', '))
       }
     })
+    fetchSources().then(rows => {
+      setSelectedChars(new Set(rows.filter(r => r.entry_id === id).map(r => r.character_id)))
+    }).catch(console.error)
   }, [id])
 
   const set = (k: keyof Entry, v: unknown) => setForm(f => ({ ...f, [k]: v }))
@@ -68,10 +73,25 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
         bvid: form.bvid || null, parent_id: form.parent_id || null, year: form.year || 2027,
         updated_at: new Date().toISOString(),
       }
-      const { error } = id
-        ? await supabase.from('entries').update(payload).eq('id', id)
-        : await supabase.from('entries').insert(payload)
-      if (error) throw error
+      let entryId = id
+      if (id) {
+        const { error } = await supabase.from('entries').update(payload).eq('id', id)
+        if (error) throw error
+      } else {
+        const { data, error } = await supabase.from('entries').insert(payload).select('id').single()
+        if (error) throw error
+        entryId = data.id as string
+      }
+      // 观影 / 其他类条目：同步关联人物到 character_sources（与人物志的出处双向一致）
+      if (payload.type === 'watching' || payload.type === 'other') {
+        const { error: delError } = await supabase.from('character_sources').delete().eq('entry_id', entryId)
+        if (delError) throw delError
+        if (selectedChars.size > 0) {
+          const rows = Array.from(selectedChars).map(cid => ({ character_id: cid, entry_id: entryId }))
+          const { error: insError } = await supabase.from('character_sources').insert(rows)
+          if (insError) throw insError
+        }
+      }
       onDone()
     } catch (err) {
       setMsg((err as Error).message)
@@ -150,6 +170,12 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
           <label>标签（可点选用过的标签，也可直接输入，逗号分隔）</label>
           <TagPicker value={tagText} onChange={setTagText} entries={entries} />
         </div>
+        {(form.type === 'watching' || form.type === 'other') && (
+          <div className="form-field full">
+            <label>关联人物（可搜索人名，多选；会同步显示在人物志的「出处」里）</label>
+            <CharacterPicker selected={selectedChars} onChange={setSelectedChars} />
+          </div>
+        )}
         <div className="form-field full">
           <label>短评 / 笔记 / 剧情 summary</label>
           <textarea value={form.note || ''} onChange={e => set('note', e.target.value)} />
