@@ -640,8 +640,17 @@ img { display: block; max-width: 100%; }
 .admin-table th, .admin-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
 .admin-table th { color: var(--ink-soft); font-weight: 700; font-size: 11px; }
 .admin-actions { display: flex; gap: 8px; }
-.source-checks { display: flex; flex-wrap: wrap; gap: 8px; max-height: 180px; overflow-y: auto; border: 1.5px solid var(--line); padding: 10px; border-radius: 8px; }
-.source-checks label { display: flex; gap: 4px; align-items: center; font-size: 12px; }
+.source-checks {
+  display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto;
+  border: 1.5px solid var(--line); padding: 10px; border-radius: 10px;
+  background: var(--cream); margin-top: 6px;
+}
+.source-check { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+.source-check:hover { background: var(--pink-l); }
+.source-check input { margin-top: 3px; flex: none; }
+.source-check-main { display: flex; flex-direction: column; min-width: 0; }
+.source-check-title { line-height: 1.4; }
+.source-check-path { font-size: 10px; color: var(--ink-soft); font-family: var(--kai); }
 
 /* ============ 分页 ============ */
 .pagination {
@@ -683,8 +692,10 @@ img { display: block; max-width: 100%; }
   .entry-row { grid-template-columns: 56px 1fr; gap: 12px; }
   .entry-cover { width: 56px; height: 76px; }
   .page-title { font-size: 30px; }
-  .catalog-row { grid-template-columns: 36px 1fr auto; gap: 12px; }
-  .catalog-thumb { display: none; }
+  .catalog-row { grid-template-columns: 32px 52px 1fr auto; gap: 10px; padding: 12px; }
+  .catalog-no { font-size: 20px; }
+  .catalog-thumb, .catalog-thumb.ph { width: 52px; height: 52px; font-size: 18px; }
+  .catalog-title { font-size: 15px; }
   .contents-head { flex-wrap: wrap; }
   .contents-meta { width: 100%; order: 3; }
   .tchildren { margin-left: 12px; }

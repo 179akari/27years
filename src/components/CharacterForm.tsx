@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { supabase, uploadImage, compressImage } from '../supabase'
-import { fetchEntries, fetchSources } from '../data'
+import { fetchEntries, fetchSources, searchEntries, entryPath, sortByRecent } from '../data'
 import type { Character, Entry } from '../types'
+import { SearchBar } from './EntrySearch'
 
 export default function CharacterForm({ id, onDone }: { id?: string; onDone: () => void }) {
   const [form, setForm] = useState<Partial<Character>>({ name: '', cognition: '', image_url: null })
@@ -11,6 +12,7 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
   const [fileHint, setFileHint] = useState('')
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(false)
+  const [sourceQ, setSourceQ] = useState('')
 
   useEffect(() => {
     fetchEntries().then(setEntries).catch(console.error)
@@ -72,6 +74,17 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
     })
   }
 
+  const byId = useMemo(() => new Map(entries.map(e => [e.id, e])), [entries])
+  const searching = !!sourceQ.trim()
+  // 默认只列最近 5 条 + 已勾选条目；搜索时列出全站所有层级命中项
+  const sourceRows = useMemo(() => {
+    if (searching) return searchEntries(entries, sourceQ)
+    const recent = sortByRecent(entries).slice(0, 5)
+    const ids = new Set(recent.map(e => e.id))
+    const extra = [...selected].map(id => byId.get(id)).filter((e): e is Entry => !!e && !ids.has(e.id))
+    return [...recent, ...extra]
+  }, [entries, sourceQ, searching, selected, byId])
+
   return (
     <form className="form-card" onSubmit={save}>
       <div className="form-grid">
@@ -92,14 +105,27 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
         </div>
         <div className="form-field full">
           <label>出处（可多选条目，支持多条）</label>
+          <SearchBar value={sourceQ} onChange={setSourceQ} placeholder="搜索全站条目（标题 / 创作者 / 笔记 / 标签 / BV 号）…" />
+          <span className="form-hint">
+            {searching
+              ? `在全部 ${entries.length} 条中命中 ${sourceRows.length} 条`
+              : `默认显示最近 5 条及已选条目（已选 ${selected.size} 条），可搜索全部`}
+          </span>
           <div className="source-checks">
             {entries.length === 0 && <span className="form-hint">暂无条目，请先添加条目。</span>}
-            {entries.map(e => (
-              <label key={e.id}>
-                <input type="checkbox" checked={selected.has(e.id)} onChange={() => toggleEntry(e.id)} />
-                {e.title}
-              </label>
-            ))}
+            {entries.length > 0 && sourceRows.length === 0 && <span className="form-hint">没有找到匹配的条目</span>}
+            {sourceRows.map(e => {
+              const path = entryPath(e, byId)
+              return (
+                <label className="source-check" key={e.id}>
+                  <input type="checkbox" checked={selected.has(e.id)} onChange={() => toggleEntry(e.id)} />
+                  <span className="source-check-main">
+                    <span className="source-check-title">{e.title}</span>
+                    {path && <span className="source-check-path">{path}</span>}
+                  </span>
+                </label>
+              )
+            })}
           </div>
         </div>
       </div>
