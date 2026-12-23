@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>27years · 人物志 & 出处翻页效果模拟</title>
+<style>
+@font-face { font-family: 'ShanHaiYanHuo'; src: url('public/fonts/ShanHaiYanHuo.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Fuluxi'; src: url('public/fonts/Fuluxi.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'GuDianKai'; src: url('public/fonts/GuDianKai_v3.woff2') format('woff2'); font-display: swap; }
+:root{
+  --cream:#FFFCF8; --ink:#6F655A; --ink-soft:#9A8E80; --ink-faint:#B4A99B;
+  --line:#EBE2D6; --line-strong:#D9CDBD; --border:#A89B8C;
+  --mint:#ACE6E6; --mint-l:#D8F3F3; --mint-s:#BFEDED;
+  --pink:#FADCE8; --pink-l:#FDEDF3; --pink-d:#E693B1; --pink-line:#E8C0D0;
+  --butter:#FCECC4; --lilac:#DED1F0; --card:#FFFDF9;
+  --kraft:#FCF6EC; --kraft-2:#F7EDDD; --kraft-line:#E9DAC5; --kraft-deep:#D8C7B0;
+  --title:'ShanHaiYanHuo','Microsoft YaHei',sans-serif;
+  --text:'Fuluxi','Microsoft YaHei',sans-serif;
+  --kai:'GuDianKai','Fuluxi','Microsoft YaHei',sans-serif;
+  --hand:'Caveat','Fuluxi',cursive;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --shadow-sm:0 2px 6px rgba(120,105,88,.10);
+  --shadow-md:0 8px 20px rgba(120,105,88,.14);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;color:var(--ink);font-family:var(--text);font-size:14px;line-height:1.7;
+  background-color:#FCF9F3;
+  background-image:radial-gradient(rgba(167,155,140,.18) 1.1px,transparent 1.2px);
+  background-size:22px 22px;
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px 90px}
+
+.site-nav{
+  position:sticky;top:0;z-index:30;background:rgba(255,253,249,.94);backdrop-filter:blur(8px);
+  border-bottom:1px dashed var(--pink-line);padding:10px 0;
+}
+.site-nav .wrap{display:flex;align-items:center;gap:8px;padding-bottom:0;flex-wrap:wrap}
+.brand{font-family:var(--title);font-size:19px;color:#B96C8B;margin-right:10px}
+.nav-pill{border:1px solid transparent;border-radius:999px;padding:4px 14px;font-size:12px;background:transparent}
+.nav-pill.on{background:var(--mint-l);border-color:var(--mint);color:#4E8C74}
+.nav-pill:hover{background:var(--pink-l)}
+.demo-hint{margin-left:auto;font-size:11px;color:var(--ink-faint)}
+.demo-switch{display:inline-flex;background:var(--pink-l);border:1px solid var(--pink-line);border-radius:999px;padding:2px;gap:2px}
+.demo-switch button{border:0;background:transparent;padding:4px 12px;border-radius:999px;font-size:11px}
+.demo-switch button.on{background:var(--card);color:#B96C8B;box-shadow:var(--shadow-sm)}
+.demo-banner{
+  margin:16px 0 0;padding:9px 16px;border:1.5px dashed var(--pink-line);border-radius:10px;
+  background:rgba(253,237,243,.72);font-size:12px;color:#8D6B78;line-height:1.6;
+}
+.demo-banner b{color:#B96C8B}
+
+.page-head{margin:30px 0 16px;position:relative}
+.page-kicker{font-family:'Caveat',cursive;font-size:13px;letter-spacing:.14em;color:var(--pink-d);text-transform:uppercase}
+.page-title{font-family:var(--title);font-size:32px;margin:0 0 4px;color:#7A5B66;letter-spacing:.02em}
+.page-sub{font-size:12px;color:var(--ink-soft);margin:0}
+.paperclip{
+  position:absolute;right:6px;top:6px;width:18px;height:44px;border:2px solid #B7A99A;
+  border-radius:10px;transform:rotate(20deg);opacity:.7;
+}
+.paperclip::after{content:'';position:absolute;left:4px;top:6px;width:6px;height:26px;border:2px solid #B7A99A;border-radius:4px;border-right:0}
+
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 22px}
+.search-input{
+  flex:1;min-width:220px;border:1.5px solid var(--line-strong);background:var(--card);
+  border-radius:999px;padding:8px 16px;outline:none;font-size:13px;
+}
+.search-input:focus{border-color:var(--pink-d);box-shadow:0 0 0 3px rgba(230,147,177,.15)}
+.count-pill{font-size:11px;color:var(--ink-soft);background:var(--card);border:1px dashed var(--pink-line);border-radius:999px;padding:4px 12px}
+
+/* ============ 档案架：牛皮纸档案袋 ============ */
+.dossier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:34px 24px;padding-top:10px}
+.folder{
+  position:relative;cursor:pointer;transition:transform .3s var(--ease);
+  padding-top:24px;width:100%;max-width:224px;margin:0 auto;
+}
+.folder:hover{transform:translateY(-7px) rotate(-1.2deg)}
+.folder:hover .folder-photo{transform:rotate(var(--rot)) translateY(-6px)}
+.folder-tab{
+  position:absolute;top:0;left:8px;z-index:2;
+  padding:4px 14px 5px;border-radius:9px 12px 0 0;
+  font-family:var(--text);font-size:13px;color:#6F655A;
+  background:var(--kraft);border:1.5px solid var(--kraft-line);border-bottom:0;
+  box-shadow:0 -2px 5px rgba(120,105,88,.05);
+  max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.folder-tab .tab-pin{
+  display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:middle;
+  background:var(--pink-d);box-shadow:0 1px 0 rgba(255,255,255,.8);
+}
+.folder-body{
+  position:relative;border-radius:4px 10px 10px 10px;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.22) 0 1px,transparent 1px 4px),
+    linear-gradient(160deg,var(--kraft) 0%,var(--kraft-2) 100%);
+  border:1.5px solid var(--kraft-line);
+  box-shadow:var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,.75);
+  padding:10px 8px 8px;display:flex;flex-direction:column;align-items:center;
+}
+.folder-body::before{
+  content:'';position:absolute;left:0;right:0;top:26px;height:0;
+  border-top:1.5px dashed rgba(172,146,114,.28);
+}
+.folder-body::after{
+  content:'';position:absolute;left:0;right:0;top:0;height:26px;border-radius:4px 9px 0 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.40),rgba(255,255,255,0));
+  pointer-events:none;
+}
+.washi{
+  position:absolute;z-index:4;width:54px;height:15px;opacity:.62;
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.38) 0 4px,transparent 4px 8px),var(--mint);
+  box-shadow:0 1px 2px rgba(120,105,88,.07);
+}
+.washi.pink{background:repeating-linear-gradient(45deg,rgba(255,255,255,.4) 0 4px,transparent 4px 8px),var(--pink)}
+.washi.butter{background:repeating-linear-gradient(45deg,rgba(255,255,255,.4) 0 4px,transparent 4px 8px),var(--butter)}
+.washi.tl{top:6px;left:-12px;transform:rotate(-32deg)}
+.washi.tr{top:5px;right:-12px;transform:rotate(28deg)}
+.folder-photo{
+  --rot:-2deg;position:relative;z-index:3;margin-top:6px;
+  width:100%;background:#FFFDF9;padding:6px 6px 18px;border-radius:2px;
+  border:1px solid #E8DFD0;box-shadow:2px 3px 8px rgba(120,105,88,.12);
+  transform:rotate(var(--rot));transition:transform .3s var(--ease);
+}
+.folder-photo img,.folder-photo .photo-ph{
+  display:block;width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center 20%;border-radius:1px;
+  background:var(--mint-l);
+}
+.photo-ph{display:flex;align-items:center;justify-content:center;font-family:var(--title);font-size:46px;color:#9A8E80}
+.folder-photo .photo-cap{
+  position:absolute;left:0;right:0;bottom:2px;text-align:center;
+  font-family:var(--kai);font-size:11px;color:#9A8E80;
+}
+.folder-meta{
+  position:relative;z-index:3;width:100%;margin-top:6px;padding:0 4px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.folder-no{font-family:'Caveat',cursive;font-size:15px;color:#B09B82;letter-spacing:.04em;line-height:1.1}
+.folder-no small{display:inline;font-family:var(--text);font-size:10px;color:var(--ink-soft);margin-left:8px}
+
+/* ============ 单份档案：摊开的档案袋 ============ */
+.breadcrumb{font-size:12px;color:var(--ink-soft);margin:24px 0 0;display:flex;gap:8px;align-items:center}
+.breadcrumb a:hover{color:var(--pink-d)}
+.dossier-open{
+  position:relative;margin-top:26px;border-radius:4px 16px 16px 16px;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.17) 0 1px,transparent 1px 5px),
+    linear-gradient(160deg,var(--kraft) 0%,var(--kraft-2) 100%);
+  border:1.5px solid var(--kraft-line);box-shadow:var(--shadow-md);
+  padding:54px 34px 34px;
+}
+.dossier-open::before{
+  content:'';position:absolute;left:0;right:0;top:42px;border-top:1.5px dashed rgba(172,146,114,.28);
+}
+.open-tab{
+  position:absolute;top:0;left:30px;z-index:2;padding:7px 26px 8px;
+  background:var(--kraft);border:1.5px solid var(--kraft-line);border-bottom:0;
+  border-radius:10px 14px 0 0;font-family:var(--title);font-size:20px;color:#7A5B66;
+}
+.back-btn{
+  position:absolute;top:12px;right:24px;border:1px solid var(--kraft-line);background:var(--card);
+  border-radius:999px;padding:4px 13px;font-size:11px;color:var(--ink-soft);
+}
+.back-btn:hover{border-color:var(--pink-d);color:var(--pink-d)}
+.open-grid{display:grid;grid-template-columns:220px 1fr;gap:30px;align-items:start}
+.polaroid{
+  position:relative;background:#FFFDF9;padding:10px 10px 30px;border:1px solid #E2D6C3;
+  box-shadow:2px 5px 14px rgba(120,105,88,.16);transform:rotate(-2deg);
+}
+.polaroid img{display:block;max-width:100%;max-height:420px;width:auto;height:auto;margin:0 auto;object-fit:contain;background:var(--mint-l)}
+.polaroid .photo-ph{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1/1;background:var(--mint-l)}
+.polaroid .photo-cap{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-family:var(--kai);font-size:12px;color:#9A8E80}
+.polaroid .washi{top:-10px;left:50%;transform:translateX(-50%) rotate(-3deg);width:78px}
+.file-tag{
+  margin:22px auto 0;width:180px;text-align:center;border:1px dashed var(--kraft-deep);
+  border-radius:6px;padding:8px 10px;background:rgba(255,253,249,.55);transform:rotate(1.5deg);
+}
+.file-tag .no{font-family:'Caveat',cursive;font-size:19px;color:#B09B82;line-height:1}
+.file-tag .sub{font-size:10px;color:var(--ink-soft);margin-top:3px}
+
+.info-card{
+  background:var(--card);border:1.5px solid var(--line-strong);border-radius:8px;
+  padding:22px 24px;box-shadow:var(--shadow-sm);position:relative;
+}
+.info-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px dashed var(--pink-line);padding-bottom:12px;margin-bottom:14px}
+.info-head h2{font-family:var(--title);font-size:24px;margin:0;color:#7A5B66}
+.info-row{display:flex;gap:18px;flex-wrap:wrap;font-size:11px;color:var(--ink-soft)}
+.info-label{color:var(--pink-d);font-weight:700}
+.note-paper{
+  margin-top:14px;padding:14px 18px;border-radius:6px;
+  background:#FFFDF9;white-space:pre-wrap;
+  border:1px solid var(--line);font-family:var(--kai);font-size:15px;line-height:28px;color:#6F655A;
+}
+.note-paper::before{content:'认知手记  ·';display:block;font-family:var(--text);font-size:11px;color:var(--pink-d);line-height:20px}
+
+.index-head{display:flex;align-items:center;gap:10px;margin:28px 0 12px}
+.index-head h3{font-family:var(--title);font-size:18px;margin:0;color:#7A5B66}
+.index-head .count{font-size:11px;color:var(--ink-soft);background:var(--card);border:1px dashed var(--pink-line);border-radius:999px;padding:2px 10px}
+.index-list{display:flex;flex-direction:column;gap:8px}
+.index-card{
+  display:flex;align-items:center;gap:14px;background:var(--card);border:1.5px solid var(--line-strong);
+  border-radius:6px;padding:10px 16px;box-shadow:var(--shadow-sm);transition:transform .2s var(--ease),border-color .2s;
+}
+.index-card:hover{transform:translateX(4px);border-color:var(--pink-d)}
+.index-hole{width:9px;height:9px;border-radius:50%;background:var(--kraft);border:1px solid var(--kraft-deep);flex:none}
+.index-num{font-family:'Caveat',cursive;font-size:17px;color:var(--pink-d);width:28px;flex:none}
+.index-title{flex:1;font-size:13px;color:var(--ink)}
+.index-date{font-family:'Caveat',cursive;font-size:14px;color:var(--ink-faint)}
+.index-arrow{color:var(--pink-d);font-size:14px}
+
+/* ============ 分页（与线上 Pagination.tsx 完全一致） ============ */
+.pagination {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  flex-wrap: wrap; margin-top: 34px; padding-top: 22px;
+  border-top: 2px dashed var(--line-strong);
+}
+.pagination.compact { margin-top: 18px; padding-top: 16px; }
+.pg-btn, .pg-num {
+  font-family: var(--hand); font-size: 14px; color: #6F655A;
+  background: var(--card); border: 2px solid var(--border); border-radius: 9px;
+  padding: 5px 15px; box-shadow: 2px 2px 0 rgba(168, 155, 140, .3);
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease), background .18s, color .18s;
+}
+.pg-btn:hover:not(:disabled), .pg-num:hover { transform: translateY(-3px) rotate(-3deg); box-shadow: 2px 4px 0 var(--border); }
+.pg-btn:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
+.pg-nums { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.pg-num.on { background: var(--pink-d); color: #fff; border-color: var(--pink-d); box-shadow: 2px 3px 0 var(--border); transform: rotate(-3deg); }
+.pg-ellipsis { color: var(--ink-soft); padding: 0 2px; }
+.pg-info { font-family: var(--text); font-size: 12px; color: var(--ink-soft); margin-left: 6px; }
+
+.empty{text-align:center;padding:50px 20px;color:var(--ink-soft);font-size:13px}
+.hidden{display:none!important}
+
+@media(max-width:760px){
+  .dossier-grid{grid-template-columns:repeat(2,1fr);gap:28px 14px}
+  .folder{max-width:210px}
+  .open-grid{grid-template-columns:1fr;gap:22px}
+  .dossier-open{padding:50px 18px 24px}
+  .open-tab{left:18px;font-size:17px}
+  .demo-hint{display:none}
+}
+@media(max-width:480px){
+  .dossier-grid{grid-template-columns:repeat(2,1fr);gap:24px 12px}
+  .folder{max-width:190px}
+  .page-title{font-size:27px}
+}
+</style>
+</head>
+<body>
+<nav class="site-nav">
+  <div class="wrap">
+    <span class="brand">27years</span>
+    <span class="nav-pill">阅读</span><span class="nav-pill">观影</span><span class="nav-pill">其他</span>
+    <span class="nav-pill on">人物志</span><span class="nav-pill">标签</span><span class="nav-pill">管理</span>
+    <span class="demo-hint">翻页效果模拟 · 仅预览</span>
+    <span class="demo-switch">
+      <button id="viewList" class="on" type="button">档案架</button>
+      <button id="viewDetail" type="button">单份档案</button>
+    </span>
+  </div>
+</nav>
+
+<div class="wrap">
+  <div class="demo-banner">
+    <b>翻页模拟说明：</b>共放入 <b>45 位人物</b>（每页 20 位 → 3 页）与 <b>23 条出处</b>（每页 10 条 → 3 页）的测试数据；前 6 位为站内真实人物与照片，其余为演示数据。点页码 / 上一页 / 下一页即可体验；不足一页时不显示翻页条。
+  </div>
+
+  <section id="listView">
+    <div class="page-head">
+      <div class="page-kicker">People</div>
+      <h1 class="page-title">人物志</h1>
+      <p class="page-sub">在书影与游戏里认识的角色，一只只收进牛皮纸档案袋里。</p>
+      <span class="paperclip"></span>
+    </div>
+    <div class="toolbar">
+      <input class="search-input" id="search" placeholder="搜索人名，或直接搜索条目（含最下级）…" />
+      <span class="count-pill" id="countPill">共 45 份档案</span>
+    </div>
+    <div class="dossier-grid" id="grid"></div>
+    <div id="listPager"></div>
+  </section>
+
+  <section id="detailView" class="hidden">
+    <div class="breadcrumb"><a href="#" id="backTop">人物志</a><span>/</span><span id="crumbName">档案 No.001</span></div>
+    <div class="dossier-open">
+      <div class="open-tab" id="openTab">市川雏菜</div>
+      <button class="back-btn" id="backBtn" type="button">← 返回档案架</button>
+      <div class="washi mint tr"></div>
+      <div class="open-grid">
+        <div>
+          <div class="polaroid">
+            <div class="washi pink"></div>
+            <div id="detailPhoto"></div>
+            <div class="photo-cap" id="detailCap">市川雏菜 · 2026.12</div>
+          </div>
+          <div class="file-tag">
+            <div class="no" id="detailNo">No. 001</div>
+            <div class="sub">人物档案</div>
+          </div>
+        </div>
+        <div>
+          <div class="info-card">
+            <div class="info-head">
+              <h2 id="detailName">市川雏菜</h2>
+              <div class="info-row">
+                <span><span class="info-label">档案</span> <span id="detailMetaNo">No. 001</span></span>
+                <span><span class="info-label">出处</span> <span id="detailSrcNum">23</span> 部</span>
+              </div>
+            </div>
+            <div class="note-paper" id="detailNote"></div>
+          </div>
+          <div class="index-head"><h3>出处索引</h3><span class="count" id="detailSrcCount">23 条</span></div>
+          <div class="index-list" id="indexList"></div>
+          <div id="srcPager"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const REAL = [
+  {"name": "市川雏菜", "ch": "市", "img": "https://sdhjuxputvdzitafouhy.supabase.co/storage/v1/object/public/characters/1798031650039-2ots3x.jpg", "note": "啊哈~！\n又是一个看不懂的女人，感觉肚子痛，好会撩，感觉我会暗恋这种人直到恨起来\n好漂亮好有魅力", "src": ["偶像大师闪耀色彩", "水组wing", "水组283プロのヒナ", "Noctchill"]},
+  {"name": "福丸小糸", "ch": "福", "img": "https://sdhjuxputvdzitafouhy.supabase.co/storage/v1/object/public/characters/1798031368205-n1tjnp.jpg", "note": "此群最爱抖露的\n目前最阳角之人\n努力的优秀的小福丸，看着看着自己代入流猪泪了", "src": ["小糸个人剧情【ポシェットの中には】", "Noctchill", "水组wing", "水组283プロのヒナ", "偶像大师闪耀色彩"]},
+  {"name": "樋口円香", "ch": "樋", "img": "https://sdhjuxputvdzitafouhy.supabase.co/storage/v1/object/public/characters/1798025998680-odjv20.jpg", "note": "是最体面是最好是我姐姐\n车厢听闲话那里我彻底被这个女子俘获……", "src": ["Noctchill", "偶像大师闪耀色彩", "圆香个人剧情【カラカラカラ】", "水组wing", "水组283プロのヒナ"]},
+  {"name": "浅仓透", "ch": "浅", "img": "https://sdhjuxputvdzitafouhy.supabase.co/storage/v1/object/public/characters/1798025369348-wv3l4k.png", "note": "可知她的心在风中 太落寞 就让她降落在你怀中\n文艺批也得认输……风系的神", "src": ["Noctchill", "偶像大师闪耀色彩", "透个人剧情【10個、光】", "水组wing", "水组283プロのヒナ"]},
+  {"name": "凉宫星花", "ch": "凉", "img": "https://sdhjuxputvdzitafouhy.supabase.co/storage/v1/object/public/characters/1798019216156-sa1gh0.png", "note": "对这个女孩有兴趣，剧情好像不多，凛然大小姐来的，文采很好会拉小提琴", "src": ["偶像大师灰姑娘女孩"]},
+  {"name": "雾矢葵", "ch": "雾", "img": "https://sdhjuxputvdzitafouhy.supabase.co/storage/v1/object/public/characters/1797509588470-0qukn8.png", "note": "努力的女孩，本季最会爱人的女孩——有你这样的朋友啥感觉？", "src": ["偶像活动第一季", "偶像活动第二季"]}
+];
+const SURNAMES = ['岛村','涩谷','星野','樱坂','天海','神谷','小日向','三船','八神','如月','白坂','黛','佐伯','藤原','一之濑','月岛','鸣海','早坂','七尾','高远','蓝原','吉田','有栖川','花泽','立花','森','白石','久保','田所','黑泽'];
+const GIVEN = ['卯月','凛','爱','雫','春香','奈绪','真白','冬子','美咲','织音','结衣','纱理奈','黎','由美','葵','栞','澪','遥','佳奈','ひなた','朱里','杏','茉莉','千夏','奈央','遥香','诗织','小春'];
+const TABS = ['mint','pink','butter'];
+const WASHI = ['mint','pink','butter'];
+const ROTS = ['-2.5deg','1.8deg','-1.5deg','2.2deg','-2deg','1.5deg'];
+const WORKS = ['偶像大师灰姑娘女孩','偶像大师闪耀色彩','偶像活动第一季','【推しの子】第一季','轻音少女','紫罗兰永恒花园','日常手记','吹响！上低音号','孤独摇滚！','葬送的芙莉莲','我推的孩子 第二季','偶像大师 剧场版','少女☆歌剧 Revue Starlight','声优随笔集','舞台花絮记录','广播节目文字档','角色个人剧情 第一话','角色个人剧情 第二话','联动特别篇','杂志访谈','演唱会当日记录','手写笔记整理','年度回顾剪辑'];
+
+// 前 6 位真实人物；其余 39 位为翻页演示数据
+const DATA = REAL.map((r, i) => ({
+  no: String(i + 1).padStart(3, '0'),
+  name: r.name, ch: r.ch, img: r.img,
+  tab: TABS[i % 3], washi: WASHI[(i + 1) % 3], rot: ROTS[i % 6],
+  note: r.note,
+  src: r.src.map((t, j) => [t, `2026.${String(12 - j).padStart(2, '0')}`])
+}));
+for (let i = DATA.length; i < 45; i++) {
+  const k = i - REAL.length;
+  const name = SURNAMES[k % SURNAMES.length] + GIVEN[k % GIVEN.length];
+  const srcCount = i === 6 ? 23 : (i === 7 ? 4 : (15 + (k * 7) % 9));
+  const src = [];
+  for (let j = 0; j < srcCount; j++) {
+    src.push([WORKS[j % WORKS.length] + (j >= WORKS.length ? ` · 第${Math.floor(j / WORKS.length) + 1}回` : ''), `2026.${String((j % 12) + 1).padStart(2, '0')}`]);
+  }
+  DATA.push({
+    no: String(i + 1).padStart(3, '0'),
+    name, ch: name[0], img: '',
+    tab: TABS[i % 3], washi: WASHI[(i + 1) % 3], rot: ROTS[i % 6],
+    note: `翻页演示人物 No.${String(i + 1).padStart(3, '0')}。\n用来展示档案架每页 20 位、出处每页 10 条的翻页效果；真实数据录入后会自动按同样规则分页。`,
+    src
+  });
+}
+// 给前 6 位真实人物也补到 23 条出处，方便点开第一条直接看到出处翻页
+DATA.slice(0, 6).forEach((d, idx) => {
+  for (let j = d.src.length; j < 23; j++) {
+    d.src.push([WORKS[(j + idx * 3) % WORKS.length] + ` · 番外 ${j}`, `2026.${String((j % 12) + 1).padStart(2, '0')}`]);
+  }
+});
+
+const $ = id => document.getElementById(id);
+const CHAR_PAGE = 20, SRC_PAGE = 10;
+let charPage = 1, srcPage = 1, current = DATA[0];
+
+function paginationHTML(total, page, pageSize, target) {
+  const pages = Math.ceil(total / pageSize);
+  if (pages <= 1) return '';
+  const nums = pages <= 7
+    ? Array.from({ length: pages }, (_, i) => i + 1)
+    : (() => {
+        const set = new Set([1, pages, page - 1, page, page + 1]);
+        const arr = Array.from(set).filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
+        const out = [];
+        arr.forEach((n, i) => { if (i > 0 && n - arr[i - 1] > 1) out.push('…'); out.push(n); });
+        return out;
+      })();
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
+  return `<div class="pagination ${target === 'src' ? 'compact' : ''}">
+    <button class="pg-btn" data-target="${target}" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>‹ 上一页</button>
+    <div class="pg-nums">${nums.map(n => n === '…' ? '<span class="pg-ellipsis">…</span>' : `<button class="pg-num ${n === page ? 'on' : ''}" data-target="${target}" data-page="${n}">${n}</button>`).join('')}</div>
+    <button class="pg-btn" data-target="${target}" data-page="${page + 1}" ${page >= pages ? 'disabled' : ''}>下一页 ›</button>
+    <span class="pg-info">${from}–${to} / 共 ${total} 条</span>
+  </div>`;
+}
+function bindPager(el, cb) {
+  el.querySelectorAll('[data-page]').forEach(b => b.addEventListener('click', () => {
+    if (b.disabled) return;
+    cb(Number(b.dataset.page));
+  }));
+}
+
+function renderGrid() {
+  const kw = $('search').value.trim().toLowerCase();
+  const list = kw ? DATA.filter(d => (d.name + d.note + d.src.map(s => s[0]).join('')).toLowerCase().includes(kw)) : DATA;
+  const pages = Math.max(1, Math.ceil(list.length / CHAR_PAGE));
+  charPage = Math.min(charPage, pages);
+  const slice = list.slice((charPage - 1) * CHAR_PAGE, charPage * CHAR_PAGE);
+  $('countPill').textContent = `共 ${list.length} 份档案 · 第 ${charPage}/${pages} 页`;
+  $('grid').innerHTML = slice.length ? slice.map(d => `
+    <div class="folder" data-no="${d.no}">
+      <div class="folder-tab"><span class="tab-pin"></span>${d.name}</div>
+      <div class="folder-body">
+        <span class="washi ${d.washi} tl"></span>
+        <div class="folder-photo" style="--rot:${d.rot}">
+          ${d.img ? `<img src="${d.img}" alt="${d.name}" loading="lazy" />` : `<div class="photo-ph">${d.ch}</div>`}
+          <div class="photo-cap">${d.name}</div>
+        </div>
+        <div class="folder-meta">
+          <div class="folder-no">No. ${d.no}<small>出处 ${d.src.length} 部</small></div>
+        </div>
+      </div>
+    </div>`).join('') : '<div class="empty">没有找到对应的档案袋</div>';
+  document.querySelectorAll('.folder').forEach(el => el.addEventListener('click', () => openDetail(el.dataset.no)));
+  $('listPager').innerHTML = paginationHTML(list.length, charPage, CHAR_PAGE, 'char');
+  bindPager($('listPager'), p => { charPage = p; renderGrid(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+}
+
+function renderSources() {
+  const pages = Math.max(1, Math.ceil(current.src.length / SRC_PAGE));
+  srcPage = Math.min(srcPage, pages);
+  const slice = current.src.slice((srcPage - 1) * SRC_PAGE, srcPage * SRC_PAGE);
+  const offset = (srcPage - 1) * SRC_PAGE;
+  $('indexList').innerHTML = slice.map((s, i) => `
+    <div class="index-card">
+      <span class="index-hole"></span>
+      <span class="index-num">${String(offset + i + 1).padStart(2, '0')}</span>
+      <span class="index-title">${s[0]}</span>
+      <span class="index-date">${s[1]}</span>
+      <span class="index-arrow">↗</span>
+    </div>`).join('');
+  $('srcPager').innerHTML = paginationHTML(current.src.length, srcPage, SRC_PAGE, 'src');
+  bindPager($('srcPager'), p => { srcPage = p; renderSources(); });
+}
+
+function openDetail(no) {
+  current = DATA.find(d => d.no === no) || DATA[0];
+  srcPage = 1;
+  $('openTab').textContent = current.name;
+  $('crumbName').textContent = `档案 No.${current.no}`;
+  $('detailPhoto').innerHTML = current.img
+    ? `<img src="${current.img}" alt="${current.name}" />`
+    : `<div class="photo-ph">${current.ch}</div>`;
+  $('detailCap').textContent = `${current.name} · 2026.12`;
+  $('detailNo').textContent = `No. ${current.no}`;
+  $('detailMetaNo').textContent = `No. ${current.no}`;
+  $('detailSrcNum').textContent = current.src.length;
+  $('detailName').textContent = current.name;
+  $('detailNote').textContent = current.note;
+  $('detailSrcCount').textContent = `${current.src.length} 条`;
+  renderSources();
+  showView('detail');
+}
+function showView(v) {
+  $('listView').classList.toggle('hidden', v !== 'list');
+  $('detailView').classList.toggle('hidden', v !== 'detail');
+  $('viewList').classList.toggle('on', v === 'list');
+  $('viewDetail').classList.toggle('on', v === 'detail');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('search').addEventListener('input', () => { charPage = 1; renderGrid(); });
+$('viewList').addEventListener('click', () => showView('list'));
+$('viewDetail').addEventListener('click', () => openDetail(current.no));
+$('backBtn').addEventListener('click', () => showView('list'));
+$('backTop').addEventListener('click', e => { e.preventDefault(); showView('list'); });
+renderGrid();
+</script>
+</body>
+</html>

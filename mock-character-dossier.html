@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>27years · 人物志档案袋效果预览</title>
+<style>
+@font-face { font-family: 'ShanHaiYanHuo'; src: url('public/fonts/ShanHaiYanHuo.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Fuluxi'; src: url('public/fonts/Fuluxi.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'GuDianKai'; src: url('public/fonts/GuDianKai_v3.woff2') format('woff2'); font-display: swap; }
+:root{
+  --cream:#FFFCF8; --ink:#6F655A; --ink-soft:#9A8E80; --ink-faint:#B4A99B;
+  --line:#EBE2D6; --line-strong:#D9CDBD; --border:#A89B8C;
+  --mint:#ACE6E6; --mint-l:#D8F3F3; --mint-s:#BFEDED;
+  --pink:#FADCE8; --pink-l:#FDEDF3; --pink-d:#E693B1; --pink-line:#E8C0D0;
+  --butter:#FCECC4; --lilac:#DED1F0; --card:#FFFDF9;
+  --kraft:#FCF6EC; --kraft-2:#F7EDDD; --kraft-line:#E9DAC5; --kraft-deep:#D8C7B0;
+  --title:'ShanHaiYanHuo','Microsoft YaHei',sans-serif;
+  --text:'Fuluxi','Microsoft YaHei',sans-serif;
+  --kai:'GuDianKai','Fuluxi','Microsoft YaHei',sans-serif;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --shadow-sm:0 2px 6px rgba(120,105,88,.10);
+  --shadow-md:0 8px 20px rgba(120,105,88,.14);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;color:var(--ink);font-family:var(--text);font-size:14px;line-height:1.7;
+  background-color:#FCF9F3;
+  background-image:radial-gradient(rgba(167,155,140,.18) 1.1px,transparent 1.2px);
+  background-size:22px 22px;
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px 90px}
+
+/* 顶部模拟站点导航 */
+.site-nav{
+  position:sticky;top:0;z-index:30;background:rgba(255,253,249,.94);backdrop-filter:blur(8px);
+  border-bottom:1px dashed var(--pink-line);padding:10px 0;
+}
+.site-nav .wrap{display:flex;align-items:center;gap:8px;padding-bottom:0;flex-wrap:wrap}
+.brand{font-family:var(--title);font-size:19px;color:#B96C8B;margin-right:10px}
+.nav-pill{border:1px solid transparent;border-radius:999px;padding:4px 14px;font-size:12px;background:transparent}
+.nav-pill.on{background:var(--mint-l);border-color:var(--mint);color:#4E8C74}
+.nav-pill:hover{background:var(--pink-l)}
+.demo-hint{margin-left:auto;font-size:11px;color:var(--ink-faint)}
+.demo-switch{display:inline-flex;background:var(--pink-l);border:1px solid var(--pink-line);border-radius:999px;padding:2px;gap:2px}
+.demo-switch button{border:0;background:transparent;padding:4px 12px;border-radius:999px;font-size:11px}
+.demo-switch button.on{background:var(--card);color:#B96C8B;box-shadow:var(--shadow-sm)}
+
+/* 页头 */
+.page-head{margin:30px 0 16px;position:relative}
+.page-kicker{font-family:'Caveat',cursive;font-size:13px;letter-spacing:.14em;color:var(--pink-d);text-transform:uppercase}
+.page-title{font-family:var(--title);font-size:32px;margin:0 0 4px;color:#7A5B66;letter-spacing:.02em}
+.page-sub{font-size:12px;color:var(--ink-soft);margin:0}
+.paperclip{
+  position:absolute;right:6px;top:6px;width:18px;height:44px;border:2px solid #B7A99A;
+  border-radius:10px;transform:rotate(20deg);opacity:.7;
+}
+.paperclip::after{content:'';position:absolute;left:4px;top:6px;width:6px;height:26px;border:2px solid #B7A99A;border-radius:4px;border-right:0}
+
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 22px}
+.search-input{
+  flex:1;min-width:220px;border:1.5px solid var(--line-strong);background:var(--card);
+  border-radius:999px;padding:8px 16px;outline:none;font-size:13px;
+}
+.search-input:focus{border-color:var(--pink-d);box-shadow:0 0 0 3px rgba(230,147,177,.15)}
+.count-pill{font-size:11px;color:var(--ink-soft);background:var(--card);border:1px dashed var(--pink-line);border-radius:999px;padding:4px 12px}
+
+/* ============ 档案架：牛皮纸档案袋 ============ */
+.dossier-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:34px 24px;padding-top:10px}
+.folder{
+  position:relative;cursor:pointer;transition:transform .3s var(--ease);
+  padding-top:24px;width:100%;max-width:224px;margin:0 auto;
+}
+.folder:hover{transform:translateY(-7px) rotate(-1.2deg)}
+.folder:hover .folder-photo{transform:rotate(var(--rot)) translateY(-6px)}
+.folder-tab{
+  position:absolute;top:0;left:8px;z-index:2;
+  padding:4px 14px 5px;border-radius:9px 12px 0 0;
+  font-family:var(--text);font-size:13px;color:#6F655A;
+  background:var(--kraft);border:1.5px solid var(--kraft-line);border-bottom:0;
+  box-shadow:0 -2px 5px rgba(120,105,88,.05);
+  max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.folder-tab .tab-pin{
+  display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:middle;
+  background:var(--pink-d);box-shadow:0 1px 0 rgba(255,255,255,.8);
+}
+.folder-body{
+  position:relative;border-radius:4px 10px 10px 10px;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.22) 0 1px,transparent 1px 4px),
+    linear-gradient(160deg,var(--kraft) 0%,var(--kraft-2) 100%);
+  border:1.5px solid var(--kraft-line);
+  box-shadow:var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,.75);
+  padding:10px 8px 8px;display:flex;flex-direction:column;align-items:center;
+}
+/* 袋口翻盖线 + 缝线 */
+.folder-body::before{
+  content:'';position:absolute;left:0;right:0;top:26px;height:0;
+  border-top:1.5px dashed rgba(172,146,114,.28);
+}
+.folder-body::after{
+  content:'';position:absolute;left:0;right:0;top:0;height:26px;border-radius:4px 9px 0 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.40),rgba(255,255,255,0));
+  pointer-events:none;
+}
+/* 斜贴胶带 */
+.washi{
+  position:absolute;z-index:4;width:54px;height:15px;opacity:.62;
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.38) 0 4px,transparent 4px 8px),var(--mint);
+  box-shadow:0 1px 2px rgba(120,105,88,.07);
+}
+.washi.pink{background:repeating-linear-gradient(45deg,rgba(255,255,255,.4) 0 4px,transparent 4px 8px),var(--pink)}
+.washi.butter{background:repeating-linear-gradient(45deg,rgba(255,255,255,.4) 0 4px,transparent 4px 8px),var(--butter)}
+.washi.tl{top:6px;left:-12px;transform:rotate(-32deg)}
+.washi.tr{top:5px;right:-12px;transform:rotate(28deg)}
+.folder-photo{
+  --rot:-2deg;position:relative;z-index:3;margin-top:6px;
+  width:100%;background:#FFFDF9;padding:6px 6px 18px;border-radius:2px;
+  border:1px solid #E8DFD0;box-shadow:2px 3px 8px rgba(120,105,88,.12);
+  transform:rotate(var(--rot));transition:transform .3s var(--ease);
+}
+.folder-photo img,.folder-photo .photo-ph{
+  display:block;width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center 20%;border-radius:1px;
+  background:var(--mint-l);
+}
+.photo-ph{display:flex;align-items:center;justify-content:center;font-family:var(--title);font-size:46px;color:#9A8E80}
+.folder-photo .photo-cap{
+  position:absolute;left:0;right:0;bottom:2px;text-align:center;
+  font-family:var(--kai);font-size:11px;color:#9A8E80;
+}
+.folder-meta{
+  position:relative;z-index:3;width:100%;margin-top:6px;padding:0 4px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.folder-no{font-family:'Caveat',cursive;font-size:15px;color:#B09B82;letter-spacing:.04em;line-height:1.1}
+.folder-no small{display:inline;font-family:var(--text);font-size:10px;color:var(--ink-soft);margin-left:8px}
+
+/* ============ 单份档案：摊开的档案袋 ============ */
+.breadcrumb{font-size:12px;color:var(--ink-soft);margin:24px 0 0;display:flex;gap:8px;align-items:center}
+.breadcrumb a:hover{color:var(--pink-d)}
+.dossier-open{
+  position:relative;margin-top:26px;border-radius:4px 16px 16px 16px;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.17) 0 1px,transparent 1px 5px),
+    linear-gradient(160deg,var(--kraft) 0%,var(--kraft-2) 100%);
+  border:1.5px solid var(--kraft-line);box-shadow:var(--shadow-md);
+  padding:54px 34px 34px;
+}
+.dossier-open::before{
+  content:'';position:absolute;left:0;right:0;top:42px;border-top:1.5px dashed rgba(172,146,114,.28);
+}
+.open-tab{
+  position:absolute;top:0;left:30px;z-index:2;padding:7px 26px 8px;
+  background:var(--kraft);border:1.5px solid var(--kraft-line);border-bottom:0;
+  border-radius:10px 14px 0 0;font-family:var(--title);font-size:20px;color:#7A5B66;
+}
+.back-btn{
+  position:absolute;top:12px;right:24px;border:1px solid var(--kraft-line);background:var(--card);
+  border-radius:999px;padding:4px 13px;font-size:11px;color:var(--ink-soft);
+}
+.back-btn:hover{border-color:var(--pink-d);color:var(--pink-d)}
+.open-grid{display:grid;grid-template-columns:220px 1fr;gap:30px;align-items:start}
+.polaroid{
+  position:relative;background:#FFFDF9;padding:10px 10px 30px;border:1px solid #E2D6C3;
+  box-shadow:2px 5px 14px rgba(120,105,88,.16);transform:rotate(-2deg);
+}
+.polaroid img{display:block;max-width:100%;max-height:420px;width:auto;height:auto;margin:0 auto;object-fit:contain;background:var(--mint-l)}
+.polaroid .photo-ph{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1/1;background:var(--mint-l)}
+.polaroid .photo-cap{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-family:var(--kai);font-size:12px;color:#9A8E80}
+.polaroid .washi{top:-10px;left:50%;transform:translateX(-50%) rotate(-3deg);width:78px}
+.file-tag{
+  margin:22px auto 0;width:180px;text-align:center;border:1px dashed var(--kraft-deep);
+  border-radius:6px;padding:8px 10px;background:rgba(255,253,249,.55);transform:rotate(1.5deg);
+}
+.file-tag .no{font-family:'Caveat',cursive;font-size:19px;color:#B09B82;line-height:1}
+.file-tag .sub{font-size:10px;color:var(--ink-soft);margin-top:3px}
+
+.info-card{
+  background:var(--card);border:1.5px solid var(--line-strong);border-radius:8px;
+  padding:22px 24px;box-shadow:var(--shadow-sm);position:relative;
+}
+.info-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px dashed var(--pink-line);padding-bottom:12px;margin-bottom:14px}
+.info-head h2{font-family:var(--title);font-size:24px;margin:0;color:#7A5B66}
+.info-row{display:flex;gap:18px;flex-wrap:wrap;font-size:11px;color:var(--ink-soft)}
+.info-label{color:var(--pink-d);font-weight:700}
+.note-paper{
+  margin-top:14px;padding:14px 18px;border-radius:6px;
+  background:#FFFDF9;white-space:pre-wrap;
+  border:1px solid var(--line);font-family:var(--kai);font-size:15px;line-height:28px;color:#6F655A;
+}
+.note-paper::before{content:'认知手记  ·';display:block;font-family:var(--text);font-size:11px;color:var(--pink-d);line-height:20px}
+
+/* 出处目录卡 */
+.index-head{display:flex;align-items:center;gap:10px;margin:28px 0 12px}
+.index-head h3{font-family:var(--title);font-size:18px;margin:0;color:#7A5B66}
+.index-head .count{font-size:11px;color:var(--ink-soft);background:var(--card);border:1px dashed var(--pink-line);border-radius:999px;padding:2px 10px}
+.index-list{display:flex;flex-direction:column;gap:8px}
+.index-card{
+  display:flex;align-items:center;gap:14px;background:var(--card);border:1.5px solid var(--line-strong);
+  border-radius:6px;padding:10px 16px;box-shadow:var(--shadow-sm);transition:transform .2s var(--ease),border-color .2s;
+}
+.index-card:hover{transform:translateX(4px);border-color:var(--pink-d)}
+.index-hole{width:9px;height:9px;border-radius:50%;background:var(--kraft);border:1px solid var(--kraft-deep);flex:none}
+.index-num{font-family:'Caveat',cursive;font-size:17px;color:var(--pink-d);width:28px;flex:none}
+.index-title{flex:1;font-size:13px;color:var(--ink)}
+.index-date{font-family:'Caveat',cursive;font-size:14px;color:var(--ink-faint)}
+.index-arrow{color:var(--pink-d);font-size:14px}
+
+.empty{text-align:center;padding:50px 20px;color:var(--ink-soft);font-size:13px}
+.foot-note{margin-top:34px;text-align:center;font-size:11px;color:var(--ink-faint)}
+.hidden{display:none!important}
+
+@media(max-width:760px){
+  .dossier-grid{grid-template-columns:repeat(2,1fr);gap:28px 14px}
+  .folder{max-width:210px}
+  .open-grid{grid-template-columns:1fr;gap:22px}
+  .dossier-open{padding:50px 18px 24px}
+  .open-tab{left:18px;font-size:17px}
+  .demo-hint{display:none}
+}
+@media(max-width:480px){
+  .dossier-grid{grid-template-columns:repeat(2,1fr);gap:24px 12px}
+  .folder{max-width:190px}
+  .page-title{font-size:27px}
+}
+</style>
+</head>
+<body>
+<nav class="site-nav">
+  <div class="wrap">
+    <span class="brand">27years</span>
+    <span class="nav-pill">阅读</span><span class="nav-pill">观影</span><span class="nav-pill">其他</span>
+    <span class="nav-pill on">人物志</span><span class="nav-pill">标签</span><span class="nav-pill">管理</span>
+    <span class="demo-hint">效果模拟 · 仅预览</span>
+    <span class="demo-switch">
+      <button id="viewList" class="on" type="button">档案架</button>
+      <button id="viewDetail" type="button">单份档案</button>
+    </span>
+  </div>
+</nav>
+
+<div class="wrap">
+  <!-- 列表视图 -->
+  <section id="listView">
+    <div class="page-head">
+      <div class="page-kicker">People</div>
+      <h1 class="page-title">人物志</h1>
+      <p class="page-sub">在书影与游戏里认识的角色，一只只收进牛皮纸档案袋里。</p>
+      <span class="paperclip"></span>
+    </div>
+    <div class="toolbar">
+      <input class="search-input" id="search" placeholder="搜索人名，或直接搜索条目（含最下级）…" />
+      <span class="count-pill" id="countPill">共 6 份档案</span>
+    </div>
+    <div class="dossier-grid" id="grid"></div>
+    <p class="foot-note">点开任意档案袋，查看摊开的单份人物档案 ↗</p>
+  </section>
+
+  <!-- 详情视图 -->
+  <section id="detailView" class="hidden">
+    <div class="breadcrumb"><a href="#" id="backTop">人物志</a><span>/</span><span id="crumbName">档案 No.001</span></div>
+    <div class="dossier-open">
+      <div class="open-tab" id="openTab">市川雏菜</div>
+      <button class="back-btn" id="backBtn" type="button">← 返回档案架</button>
+      <div class="washi mint tr"></div>
+      <div class="open-grid">
+        <div>
+          <div class="polaroid">
+            <div class="washi pink"></div>
+            <div id="detailPhoto"></div>
+            <div class="photo-cap" id="detailCap">市川雏菜 · 2026.12</div>
+          </div>
+          <div class="file-tag">
+            <div class="no" id="detailNo">No. 001</div>
+            <div class="sub">人物档案</div>
+          </div>
+        </div>
+        <div>
+          <div class="info-card">
+            <div class="info-head">
+              <h2 id="detailName">市川雏菜</h2>
+              <div class="info-row">
+                <span><span class="info-label">档案</span> <span id="detailMetaNo">No. 001</span></span>
+                <span><span class="info-label">出处</span> <span id="detailSrcNum">4</span> 部</span>
+              </div>
+            </div>
+            <div class="note-paper" id="detailNote"></div>
+          </div>
+          <div class="index-head"><h3>出处索引</h3><span class="count" id="detailSrcCount">4 条</span></div>
+          <div class="index-list" id="indexList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const DATA = [
+  {"no": "001", "name": "市川雏菜", "ch": "市", "img": "https://sdhjuxputvdzitafouhy.supabase.co/storage/v1/object/public/characters/1798031650039-2ots3x.jpg", "tab": "mint", "washi": "mint", "rot": "-2.5deg", "note": "啊哈~！\n又是一个看不懂的女人，感觉肚子痛，好会撩，感觉我会暗恋这种人直到恨起来\n好漂亮好有魅力\n唉所以，陪小糸学习纯粹是被这个女子打动了啊\n第二次团活有感，女孩子的细节很打动我，吃饭回消息都要问下才回（是家庭秩序还是礼貌？我本来以为nana不在意这些的）\n希望nana给我不会痛的力量！", "src": [["偶像大师闪耀色彩", "2026.12"], ["水组wing", "2026.12"], ["水组283プロのヒナ", "2026.12"], ["Noctchill", "2026.12"]]},
+  {"no": "002", "name": "福丸小糸", "ch": "福", "img": "https://sdhjuxputvdzitafouhy.supabase.co/storage/v1/object/public/characters/1798031368205-n1tjnp.jpg", "tab": "pink", "washi": "pink", "rot": "1.8deg", "note": "此群最爱抖露的\n目前最阳角之人\n谁听到普罗dueser桑不会笑啊？特别乖的女儿塑，也喜欢你的卷毛，全队唯一能看懂之人，没有前俩神也没有后面的让我肚子痛。努力的优秀的小福丸，看着看着自己代入流猪泪了\n我的宝宝......真的是天使来的遇到这种女孩必须宝着，你看看我给雏菜说的呢。从grad就能看出糸已经是成长线最少的了，完美女孩\n你们只是不敢让我姐姐姐一点！", "src": [["小糸个人剧情【ポシェットの中には】", "2026.12"], ["Noctchill", "2026.12"], ["水组wing", "2026.12"], ["水组283プロのヒナ", "2026.12"], ["偶像大师闪耀色彩", "2026.12"]]},
+  {"no": "003", "name": "樋口円香", "ch": "樋", "img": "https://sdhjuxputvdzitafouhy.supabase.co/storage/v1/object/public/characters/1798025998680-odjv20.jpg", "tab": "butter", "washi": "mint", "rot": "-1.5deg", "note": "是最体面是最好是我姐姐\n如此零落的剧情下依旧觉得你很会养梦女\n车厢听闲话那里我彻底被这个女子俘获……严于律己严以待人（这一整集都好看mn素材来的）\n虽然早就知道円透不简单，但一卖还是卖到我心里了", "src": [["Noctchill", "2026.12"], ["偶像大师闪耀色彩", "2026.12"], ["圆香个人剧情【カラカラカラ】", "2026.12"], ["水组wing", "2026.12"], ["水组283プロのヒナ", "2026.12"]]},
+  {"no": "004", "name": "浅仓透", "ch": "浅", "img": "https://sdhjuxputvdzitafouhy.supabase.co/storage/v1/object/public/characters/1798025369348-wv3l4k.png", "tab": "mint", "washi": "pink", "rot": "2.2deg", "note": "可知她的心在风中 太落寞 就让她降落在你怀中\n文艺批也得认输……风系的神\n怎么会突然觉得攀上顶峰也没意思了？\n越来越知道所有人围着你转啥意思了，这个也算是团魂哈哈哈\n真的我已经要习惯了，看这么多唯一一个根本看不懂的，好心累——当时真的非常心累，后来明白了听透讲话只需听感觉的重要性，我不就是这种人嘛哈哈哈怪不得经常被说", "src": [["Noctchill", "2026.12"], ["偶像大师闪耀色彩", "2026.12"], ["透个人剧情【10個、光】", "2026.12"], ["水组wing", "2026.12"], ["水组283プロのヒナ", "2026.12"]]},
+  {"no": "005", "name": "凉宫星花", "ch": "凉", "img": "https://sdhjuxputvdzitafouhy.supabase.co/storage/v1/object/public/characters/1798019216156-sa1gh0.png", "tab": "pink", "washi": "butter", "rot": "-2deg", "note": "对这个女孩有兴趣，剧情好像不多，凛然大小姐来的，文采很好会拉小提琴，疑似不太媚宅", "src": [["偶像大师灰姑娘女孩", "2026.12"]]},
+  {"no": "006", "name": "雾矢葵", "ch": "雾", "img": "https://sdhjuxputvdzitafouhy.supabase.co/storage/v1/object/public/characters/1797509588470-0qukn8.png", "tab": "butter", "washi": "mint", "rot": "1.5deg", "note": "努力的女孩，本季最会爱人的女孩——有你这样的朋友啥感觉？印象最深你演的警探剧。话说这部有些idol会给我一战成名没有一步步往上爬的印象（和其他本季角色比），但假面舞会就是这样的，现实也有时候会这样，哈哈也算蛮真实的吧。小葵我有点想看你其他发型，这个发色和瞳色只弄单侧马尾可惜哦", "src": [["偶像活动第一季", "2026.12"], ["偶像活动第二季", "2026.12"]]}
+];
+const $ = id => document.getElementById(id);
+let current = DATA[0];
+
+function renderGrid(){
+  const kw = $('search').value.trim().toLowerCase();
+  const list = kw ? DATA.filter(d => (d.name + d.note + d.src.map(s=>s[0]).join('')).toLowerCase().includes(kw)) : DATA;
+  $('countPill').textContent = `共 ${list.length} 份档案`;
+  $('grid').innerHTML = list.length ? list.map(d => `
+    <div class="folder" data-no="${d.no}">
+      <div class="folder-tab"><span class="tab-pin"></span>${d.name}</div>
+      <div class="folder-body">
+        <span class="washi ${d.washi} tl"></span>
+        <div class="folder-photo" style="--rot:${d.rot}">
+          ${d.img ? `<img src="${d.img}" alt="${d.name}" loading="lazy" />` : `<div class="photo-ph">${d.ch}</div>`}
+          <div class="photo-cap">${d.name}</div>
+        </div>
+        <div class="folder-meta">
+          <div class="folder-no">No. ${d.no}<small>出处 ${d.src.length} 部</small></div>
+        </div>
+      </div>
+    </div>`).join('') : '<div class="empty">没有找到对应的档案袋</div>';
+  document.querySelectorAll('.folder').forEach(el => el.addEventListener('click', () => openDetail(el.dataset.no)));
+}
+function openDetail(no){
+  current = DATA.find(d => d.no === no) || DATA[0];
+  $('openTab').textContent = current.name;
+  $('crumbName').textContent = `档案 No.${current.no}`;
+  $('detailPhoto').innerHTML = current.img
+    ? `<img src="${current.img}" alt="${current.name}" />`
+    : `<div class="photo-ph">${current.ch}</div>`;
+  $('detailCap').textContent = `${current.name} · 2026.12`;
+  $('detailNo').textContent = `No. ${current.no}`;
+  $('detailMetaNo').textContent = `No. ${current.no}`;
+  $('detailSrcNum').textContent = current.src.length;
+  $('detailName').textContent = current.name;
+  $('detailNote').textContent = current.note;
+  $('detailSrcCount').textContent = `${current.src.length} 条`;
+  $('indexList').innerHTML = current.src.map((s,i) => `
+    <div class="index-card">
+      <span class="index-hole"></span>
+      <span class="index-num">${String(i+1).padStart(2,'0')}</span>
+      <span class="index-title">${s[0]}</span>
+      <span class="index-date">${s[1]}</span>
+      <span class="index-arrow">↗</span>
+    </div>`).join('');
+  showView('detail');
+}
+function showView(v){
+  $('listView').classList.toggle('hidden', v !== 'list');
+  $('detailView').classList.toggle('hidden', v !== 'detail');
+  $('viewList').classList.toggle('on', v === 'list');
+  $('viewDetail').classList.toggle('on', v === 'detail');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('search').addEventListener('input', renderGrid);
+$('viewList').addEventListener('click', () => showView('list'));
+$('viewDetail').addEventListener('click', () => openDetail(current.no));
+$('backBtn').addEventListener('click', () => showView('list'));
+$('backTop').addEventListener('click', e => { e.preventDefault(); showView('list'); });
+renderGrid();
+</script>
+</body>
+</html>

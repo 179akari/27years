@@ -51,7 +51,7 @@ export function Characters() {
   return (
     <>
       <div className="page-head">
-        <div className="page-kicker">People / 人物档案</div>
+        <div className="page-kicker">People</div>
         <h1 className="page-title">人物志</h1>
         <p className="page-sub">在书影与游戏里认识的角色，一只只收进牛皮纸档案袋里。</p>
         <span className="paperclip" aria-hidden="true" />
