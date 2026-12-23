@@ -24,7 +24,7 @@ export function extractUrl(input: string | null | undefined): string | null {
 /** 上传前压缩的最大边长与 WebP 质量 */
 const MAX_EDGE = 1400
 const WEBP_QUALITY = 0.82
-const processed = new WeakSet<File>()
+const compressedCache = new WeakMap<File, File>()
 
 interface DecodedImage {
   width: number
@@ -68,9 +68,14 @@ async function loadImage(file: File): Promise<DecodedImage> {
  * 同一个 File 对象只处理一次，便于表单预展示压缩效果后直接上传。
  */
 export async function compressImage(file: File): Promise<File> {
-  if (processed.has(file)) return file
-  processed.add(file)
+  const cached = compressedCache.get(file)
+  if (cached) return cached
+  const out = await doCompress(file)
+  compressedCache.set(file, out)
+  return out
+}
 
+async function doCompress(file: File): Promise<File> {
   if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') {
     return file
   }
@@ -97,7 +102,7 @@ export async function compressImage(file: File): Promise<File> {
       type: 'image/webp',
       lastModified: Date.now(),
     })
-    processed.add(out)
+    compressedCache.set(out, out)
     console.info(
       `[27years] 图片压缩 ${(file.size / 1024).toFixed(0)} KB → ${(out.size / 1024).toFixed(0)} KB (${width}×${height})`,
     )

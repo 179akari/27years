@@ -54,16 +54,20 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
   }
 
   function onFileChange(f: File | null) {
-    setFile(f)
+    setFile(null)
     setFileHint('')
     if (!f) return
     setFileHint('正在优化图片…')
     compressImage(f).then(c => {
+      setFile(c)
       const kb = (n: number) => `${(n / 1024).toFixed(0)} KB`
       setFileHint(c === f
         ? `原图 ${kb(f.size)}（保留原格式）`
         : `原图 ${kb(f.size)} → 压缩后 ${kb(c.size)}，省 ${Math.round((1 - c.size / f.size) * 100)}%`)
-    }).catch(() => setFileHint('图片优化失败，保存时将重试'))
+    }).catch(() => {
+      setFile(f)
+      setFileHint('图片优化失败，保存时将上传原图')
+    })
   }
 
   function toggleEntry(eid: string) {
