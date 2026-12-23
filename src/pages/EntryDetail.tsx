@@ -1,25 +1,41 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { fetchEntries, fetchCharacters, fetchSources, buildTree, formatDate, stars } from '../data'
-import { extractUrl } from '../supabase'
+import type { TreeNode } from '../data'
 import type { Entry, Character } from '../types'
 import { TYPE_LABEL, SUBTYPE_LABEL, STATUS_LABEL } from '../types'
+import { extractUrl } from '../supabase'
 import EntryTree from '../components/EntryTree'
+import Pagination from '../components/Pagination'
+
+const CHILD_PAGE_SIZE = 20
+
+function countDescendants(node: TreeNode): number {
+  return node.children.reduce((sum, c) => sum + 1 + countDescendants(c), 0)
+}
 
 export default function EntryDetail() {
   const { id } = useParams<{ id: string }>()
   const [entries, setEntries] = useState<Entry[]>([])
   const [characters, setCharacters] = useState<Character[]>([])
   const [sources, setSources] = useState<{ character_id: string; entry_id: string }[]>([])
+  const [childPage, setChildPage] = useState(1)
 
   useEffect(() => {
     fetchEntries().then(setEntries).catch(console.error)
     fetchCharacters().then(setCharacters).catch(console.error)
     fetchSources().then(setSources).catch(console.error)
   }, [])
+  useEffect(() => { setChildPage(1) }, [id])
 
   const entry = entries.find(e => e.id === id)
   const tree = useMemo(() => buildTree(entries), [entries])
+  const nodeMap = useMemo(() => {
+    const m = new Map<string, TreeNode>()
+    const walk = (list: TreeNode[]) => list.forEach(n => { m.set(n.entry.id, n); walk(n.children) })
+    walk(tree)
+    return m
+  }, [tree])
 
   if (!entry) return <div className="empty">条目不存在或尚未加载。</div>
 
@@ -33,10 +49,15 @@ export default function EntryDetail() {
     ancestors.unshift(p)
     cur = p
   }
-  const directChildren = entries.filter(e => e.parent_id === entry.id)
-  const rootTree = tree.filter(n => ancestors.length === 0 || n.entry.id === ancestors[0].id)
   const relatedChars = characters.filter(c =>
     sources.some(s => s.character_id === c.id && s.entry_id === entry.id))
+
+  // 详情页直接下级按 20 条一页翻页；每条下级内部预览每级最多 3 条
+  const directChildren = nodeMap.get(entry.id)?.children ?? []
+  const childPages = Math.ceil(directChildren.length / CHILD_PAGE_SIZE)
+  const safeChildPage = Math.min(childPage, Math.max(1, childPages))
+  const childRows = directChildren.slice((safeChildPage - 1) * CHILD_PAGE_SIZE, safeChildPage * CHILD_PAGE_SIZE)
+  const totalDescendants = directChildren.reduce((sum, n) => sum + 1 + countDescendants(n), 0)
 
   return (
     <>
@@ -83,15 +104,49 @@ export default function EntryDetail() {
               </div>
             </div>
           )}
-
-          {directChildren.length > 0 && (
-            <div style={{ marginTop: 32 }}>
-              <div className="section-head"><h2>包含内容</h2><span className="count">{directChildren.length} 条</span></div>
-              <EntryTree nodes={rootTree.filter(n => n.entry.id === entry.id)} />
-            </div>
-          )}
         </div>
       </div>
+
+      {directChildren.length > 0 && (
+        <div style={{ marginTop: 32 }}>
+          <div className="section-head">
+            <h2>包含内容</h2>
+            <span className="count">{directChildren.length} 条{totalDescendants > directChildren.length ? ` · 共 ${totalDescendants} 条下级` : ''} · 20 条/页</span>
+          </div>
+          <div className="catalog">
+            {childRows.map((node, i) => {
+              const e = node.entry
+              const sub = countDescendants(node)
+              const no = (safeChildPage - 1) * CHILD_PAGE_SIZE + i + 1
+              return (
+                <div className="catalog-card" key={e.id}>
+                  <Link className="catalog-row" to={`/item/${e.id}`}>
+                    <span className="catalog-no">{String(no).padStart(2, '0')}</span>
+                    {e.cover_url
+                      ? <img className="catalog-thumb" src={e.cover_url} alt={e.title} loading="lazy" />
+                      : <div className="catalog-thumb ph">{e.title.slice(0, 1)}</div>}
+                    <div className="catalog-main">
+                      <div className="catalog-title">{e.title}</div>
+                      <div className="catalog-meta">
+                        <span>{TYPE_LABEL[e.type]}{e.subtype ? ` · ${SUBTYPE_LABEL[e.subtype]}` : ''}</span>
+                        {formatDate(e.finished_at || e.started_at) && <span>{formatDate(e.finished_at || e.started_at)}</span>}
+                        {e.bvid && <span>{e.bvid}</span>}
+                      </div>
+                    </div>
+                    <span className="catalog-badge">{sub > 0 ? `含 ${sub} 条` : '查看详情 ↗'}</span>
+                  </Link>
+                  {node.children.length > 0 && (
+                    <div className="catalog-preview">
+                      <EntryTree nodes={node.children} limit={3} moreTo={`/item/${e.id}`} />
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          <Pagination total={directChildren.length} page={safeChildPage} pageSize={CHILD_PAGE_SIZE} onChange={p => { setChildPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+        </div>
+      )}
     </>
   )
 }

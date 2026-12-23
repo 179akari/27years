@@ -1,19 +1,34 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { fetchCharacters, fetchEntries, fetchSources } from '../data'
+import { fetchCharacters, fetchEntries, fetchSources, monthKey } from '../data'
 import type { Character, Entry } from '../types'
-import { monthKey } from '../data'
 import Pagination from '../components/Pagination'
+import { EntrySearchResults, SearchBar } from '../components/EntrySearch'
 
-const PAGE_SIZE = 24
+const PAGE_SIZE = 20
 
 export function Characters() {
   const [chars, setChars] = useState<Character[]>([])
+  const [entries, setEntries] = useState<Entry[]>([])
   const [page, setPage] = useState(1)
-  useEffect(() => { fetchCharacters().then(setChars).catch(console.error) }, [])
-  const pageCount = Math.ceil(chars.length / PAGE_SIZE)
+  const [q, setQ] = useState('')
+
+  useEffect(() => {
+    fetchCharacters().then(setChars).catch(console.error)
+    fetchEntries().then(setEntries).catch(console.error)
+  }, [])
+
+  const kw = q.trim().toLowerCase()
+  const shownChars = useMemo(() => kw
+    ? chars.filter(c => [c.name, c.cognition].some(v => (v || '').toLowerCase().includes(kw)))
+    : chars, [chars, kw])
+
+  const pageCount = Math.ceil(shownChars.length / PAGE_SIZE)
   const safePage = Math.min(page, Math.max(1, pageCount))
-  const pageChars = chars.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+  const pageChars = shownChars.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
+  const changeQuery = (v: string) => { setQ(v); setPage(1) }
+
   return (
     <>
       <div className="page-head">
@@ -21,7 +36,18 @@ export function Characters() {
         <h1 className="page-title">人物志</h1>
         <p className="page-sub">在书影与游戏里认识的角色，记下他们如何被我记得。</p>
       </div>
-      {chars.length === 0 ? <div className="empty">暂无人物</div> : (
+
+      <div className="toolbar reveal-1">
+        <SearchBar value={q} onChange={changeQuery} placeholder="搜索人物，或直接搜索条目（含最下级）…" />
+      </div>
+
+      {kw && <EntrySearchResults entries={entries} keyword={q} allEntries={entries} />}
+
+      <div className="section-head" style={{ marginTop: kw ? 30 : 0 }}>
+        <h2>人物</h2>
+        <span className="count">{shownChars.length} 位</span>
+      </div>
+      {shownChars.length === 0 ? <div className="empty">暂无匹配的人物</div> : (
         <div className="char-grid">
           {pageChars.map(c => (
             <Link className="char-card" to={`/character/${c.id}`} key={c.id}>
@@ -33,7 +59,7 @@ export function Characters() {
           ))}
         </div>
       )}
-      <Pagination total={chars.length} page={safePage} pageSize={PAGE_SIZE} onChange={p => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+      <Pagination total={shownChars.length} page={safePage} pageSize={PAGE_SIZE} onChange={p => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
     </>
   )
 }

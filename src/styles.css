@@ -419,6 +419,23 @@ img { display: block; max-width: 100%; }
 .catalog-meta { font-size: 11px; color: var(--ink-soft); margin-top: 3px; display: flex; gap: 10px; flex-wrap: wrap; }
 .catalog-count { font-family: var(--script); font-size: 16px; color: var(--ink-soft); }
 .catalog-badge { font-size: 11px; font-family: var(--text); padding: 3px 11px; border-radius: 999px; background: var(--butter); color: #8A6D2F; border: 1px solid #E5CF93; white-space: nowrap; }
+.catalog-card { display: grid; gap: 0; }
+.catalog-card .catalog-row { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.catalog-preview {
+  margin: 0 16px 0 70px; padding: 8px 14px 10px;
+  border: 2px solid var(--border); border-top: 1px dashed var(--line-strong);
+  border-radius: 0 0 10px 10px; background: rgba(255, 253, 248, .72);
+}
+.catalog-path { color: #A85873; font-family: var(--kai); }
+.search-results { margin-bottom: 28px; }
+.search-bar { display: flex; align-items: center; flex: 1; min-width: 200px; position: relative; }
+.search-bar .search-input { width: 100%; padding-left: 40px; padding-right: 36px; }
+.search-ico { position: absolute; left: 16px; font-size: 20px; color: var(--pink-d); line-height: 1; pointer-events: none; }
+.search-clear {
+  position: absolute; right: 12px; border: none; background: transparent;
+  font-size: 20px; color: var(--ink-soft); cursor: pointer; line-height: 1;
+}
+.search-clear:hover { color: var(--pink-d); }
 
 /* ============ 信息图（年度页） ============ */
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; margin-bottom: 30px; }
@@ -511,6 +528,13 @@ img { display: block; max-width: 100%; }
 .tree-item-title { font-family: var(--text); font-size: 15px; }
 .tree-item-title a:hover { color: var(--pink-d); }
 .tree-item-meta { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+.tree-sub-count { font-size: 11px; color: var(--ink-soft); margin-left: 6px; font-family: var(--kai); }
+.tree-more {
+  display: inline-block; margin: 6px 0 2px; font-size: 12px; font-family: var(--text);
+  color: #A85873; background: var(--pink-l); border: 1.5px dashed var(--pink-line);
+  border-radius: 999px; padding: 2px 12px;
+}
+.tree-more:hover { background: var(--pink-d); color: #fff; }
 
 /* ============ 人物 / 标签 ============ */
 .char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 22px; }
@@ -621,6 +645,7 @@ img { display: block; max-width: 100%; }
   .page-title { font-size: 30px; }
   .catalog-row { grid-template-columns: 36px 1fr auto; gap: 12px; }
   .catalog-thumb { display: none; }
+  .catalog-preview { margin: 0 10px 0 14px; padding: 6px 10px 8px; }
   .container { padding: 30px 18px 64px; }
   .toc-inner { padding: 10px 14px; gap: 6px; }
   .toc-item { padding: 4px 12px; }

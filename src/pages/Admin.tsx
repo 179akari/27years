@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../supabase'
-import { fetchEntries, fetchCharacters } from '../data'
+import { fetchEntries, fetchCharacters, formatDate } from '../data'
 import type { Entry, Character } from '../types'
-import { TYPE_LABEL } from '../types'
+import { TYPE_LABEL, SUBTYPE_LABEL } from '../types'
 import EntryForm from '../components/EntryForm'
 import CharacterForm from '../components/CharacterForm'
-import { formatDate } from '../data'
+import Pagination from '../components/Pagination'
+import { SearchBar } from '../components/EntrySearch'
 
 type Tab = 'entries' | 'characters'
+const PAGE_SIZE = 20
 
 export default function Admin() {
   const [user, setUser] = useState<boolean | null>(null)
@@ -16,6 +18,8 @@ export default function Admin() {
   const [chars, setChars] = useState<Character[]>([])
   const [editing, setEditing] = useState<{ kind: Tab; id?: string } | null>(null)
   const [tab, setTab] = useState<Tab>('entries')
+  const [q, setQ] = useState('')
+  const [page, setPage] = useState(1)
   const nav = useNavigate()
 
   const reload = () => {
@@ -37,6 +41,27 @@ export default function Admin() {
     await supabase.from(table).delete().eq('id', id)
     reload()
   }
+
+  const kw = q.trim().toLowerCase()
+  const byId = useMemo(() => new Map(entries.map(e => [e.id, e])), [entries])
+  const filteredEntries = useMemo(() => {
+    if (!kw) return entries
+    return entries.filter(e => {
+      const parent = e.parent_id ? byId.get(e.parent_id)?.title || '' : ''
+      return [e.title, e.creator, e.note, e.bvid, parent, ...(e.tags || [])]
+        .some(v => (v || '').toLowerCase().includes(kw))
+    })
+  }, [entries, kw, byId])
+
+  const filteredChars = useMemo(() => kw
+    ? chars.filter(c => [c.name, c.cognition].some(v => (v || '').toLowerCase().includes(kw)))
+    : chars, [chars, kw])
+
+  const total = tab === 'entries' ? filteredEntries.length : filteredChars.length
+  const pageCount = Math.ceil(total / PAGE_SIZE)
+  const safePage = Math.min(page, Math.max(1, pageCount))
+  const changeQuery = (v: string) => { setQ(v); setPage(1) }
+  const changeTab = (t: Tab) => { setTab(t); setQ(''); setPage(1) }
 
   if (user === null) return <div className="empty">检查登录状态…</div>
 
@@ -62,21 +87,30 @@ export default function Admin() {
         </>
       ) : (
         <>
-          <div className="chip-row" style={{ marginBottom: 20 }}>
-            <button className={`chip ${tab === 'entries' ? 'on' : ''}`} onClick={() => setTab('entries')}>条目（{entries.length}）</button>
-            <button className={`chip ${tab === 'characters' ? 'on' : ''}`} onClick={() => setTab('characters')}>人物（{chars.length}）</button>
+          <div className="chip-row" style={{ marginBottom: 16 }}>
+            <button className={`chip ${tab === 'entries' ? 'on' : ''}`} onClick={() => changeTab('entries')}>条目（{entries.length}）</button>
+            <button className={`chip ${tab === 'characters' ? 'on' : ''}`} onClick={() => changeTab('characters')}>人物（{chars.length}）</button>
+          </div>
+          <div className="toolbar reveal-1">
+            <SearchBar
+              value={q}
+              onChange={changeQuery}
+              placeholder={tab === 'entries'
+                ? '搜索所有层级条目（标题 / 创作者 / 笔记 / 标签 / 上级）…'
+                : '搜索人物（姓名 / 认知）…'}
+            />
           </div>
           {tab === 'entries' ? (
             <table className="admin-table">
               <thead><tr><th>标题</th><th>类型</th><th>状态</th><th>日期</th><th>上级记录</th><th>操作</th></tr></thead>
               <tbody>
-                {entries.map(e => (
+                {filteredEntries.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE).map(e => (
                   <tr key={e.id}>
                     <td><Link to={`/item/${e.id}`}>{e.title}</Link></td>
-                    <td>{TYPE_LABEL[e.type]}{e.subtype ? ` · ${e.subtype}` : ''}</td>
+                    <td>{TYPE_LABEL[e.type]}{e.subtype ? ` · ${SUBTYPE_LABEL[e.subtype]}` : ''}</td>
                     <td>{e.status}</td>
                     <td>{formatDate(e.finished_at || e.started_at)}</td>
-                    <td>{e.parent_id ? (entries.find(p => p.id === e.parent_id)?.title || '—') : '—'}</td>
+                    <td>{e.parent_id ? (byId.get(e.parent_id)?.title || '—') : '—'}</td>
                     <td>
                       <div className="admin-actions">
                         <button className="btn btn-ghost btn-sm" onClick={() => setEditing({ kind: 'entries', id: e.id })}>编辑</button>
@@ -91,7 +125,7 @@ export default function Admin() {
             <table className="admin-table">
               <thead><tr><th>姓名</th><th>认知</th><th>图片</th><th>操作</th></tr></thead>
               <tbody>
-                {chars.map(c => (
+                {filteredChars.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE).map(c => (
                   <tr key={c.id}>
                     <td><Link to={`/character/${c.id}`}>{c.name}</Link></td>
                     <td style={{ maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.cognition || '—'}</td>
@@ -107,6 +141,8 @@ export default function Admin() {
               </tbody>
             </table>
           )}
+          {total === 0 && <div className="empty">没有找到匹配的内容</div>}
+          <Pagination total={total} page={safePage} pageSize={PAGE_SIZE} onChange={p => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
         </>
       )}
     </>

@@ -54,6 +54,35 @@ export function leafEntries(entries: Entry[]): Entry[] {
   return entries.filter(e => !parentIds.has(e.id))
 }
 
+/** 按完成/开始/创建时间倒序（最近的在前） */
+export function sortByRecent(entries: Entry[]): Entry[] {
+  return [...entries].sort((a, b) =>
+    (b.finished_at || b.started_at || b.created_at || '')
+      .localeCompare(a.finished_at || a.started_at || a.created_at || ''))
+}
+
+/** 在所有层级条目中搜索（含最下级），可直接定位到命中条目 */
+export function searchEntries(entries: Entry[], keyword: string): Entry[] {
+  const kw = keyword.trim().toLowerCase()
+  if (!kw) return []
+  return sortByRecent(entries).filter(e =>
+    [e.title, e.creator, e.note, e.bvid, ...(e.tags || [])]
+      .some(v => (v || '').toLowerCase().includes(kw)))
+}
+
+/** 条目的上级路径，如「偶像活动初代 / 偶像活动第一季」 */
+export function entryPath(e: Entry, byId: Map<string, Entry>): string {
+  const parts: string[] = []
+  let cur = e
+  const seen = new Set<string>()
+  while (cur.parent_id && byId.has(cur.parent_id) && !seen.has(cur.parent_id)) {
+    seen.add(cur.parent_id)
+    cur = byId.get(cur.parent_id)!
+    parts.unshift(cur.title)
+  }
+  return parts.join(' / ')
+}
+
 export function monthKey(e: Entry): string {
   const d = e.finished_at || e.started_at || e.created_at
   return d.slice(0, 7)
