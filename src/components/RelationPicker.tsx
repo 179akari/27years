@@ -113,15 +113,6 @@ export default function RelationPicker({
           )
         })}
       </div>
-
-      <div className="memory-strip">
-        <div className="ttl">用过的关系 · 下次填写自动显示（和「用过的标签」一样）</div>
-        <div className="memory-chips">
-          {history.length === 0
-            ? <span className="form-hint">还没有填过关系</span>
-            : history.map(t => <span className="memory-chip" key={t}>{t}</span>)}
-        </div>
-      </div>
     </div>
   )
 }

@@ -124,7 +124,6 @@ export default function Year() {
             <span className={`summary-chip${summary.relSet.has(tag) ? ' rel' : ''}`} key={tag}># {tag}<i>×{n}</i></span>
           ))}
         </div>
-        <div className="legend-line"><span>白底 = 类型标签（条目）</span><span>薄荷底 = 关系标签（人物）</span></div>
         <div className="summary-divider" />
         <p className="summary-line"><b>最在意的关系</b>　{summary.relStats.slice(0, 5).map(([t, c]) => `「${t}」${c} 次`).join('、') || '暂无'}</p>
         <p className="summary-line"><b>高分与清单</b>　{summary.scoreLine}</p>
