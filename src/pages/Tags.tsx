@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fetchEntries, fetchCharacters, fetchRelations, leafEntries, relationStats } from '../data'
 import type { Character, CharacterRelation, Entry } from '../types'
 
@@ -112,6 +112,7 @@ export function TagDetail() {
 /** 点击关系标签进入：展示所有带该关系的人物配对 */
 export function RelationDetail() {
   const { relation } = useParams<{ relation: string }>()
+  const navigate = useNavigate()
   const [chars, setChars] = useState<Character[]>([])
   const [relations, setRelations] = useState<CharacterRelation[]>([])
   useEffect(() => {
@@ -135,26 +136,28 @@ export function RelationDetail() {
             const b = byId.get(r.related_id)
             if (!a || !b) return null
             return (
-              <div className="rel-card" key={`${r.character_id}-${r.related_id}`}>
+              <div className="rel-card" key={`${r.character_id}-${r.related_id}`}
+                onClick={() => navigate(`/relation-note/${r.character_id}/${r.related_id}`)}>
                 <div className="rel-pair-avatars">
-                  <Link to={`/character/${a.id}`} title={a.name}>
+                  <Link to={`/character/${a.id}`} title={a.name} onClick={e => e.stopPropagation()}>
                     {a.image_url ? <img src={a.image_url} alt={a.name} />
                       : <span className="rel-avatar-ph">{a.name.slice(0, 1)}</span>}
                   </Link>
                   <span className="rel-pair-link">♡</span>
-                  <Link to={`/character/${b.id}`} title={b.name}>
+                  <Link to={`/character/${b.id}`} title={b.name} onClick={e => e.stopPropagation()}>
                     {b.image_url ? <img src={b.image_url} alt={b.name} />
                       : <span className="rel-avatar-ph">{b.name.slice(0, 1)}</span>}
                   </Link>
                 </div>
                 <div className="rel-pair-names">
-                  <Link to={`/character/${a.id}`}>{a.name}</Link>
+                  <Link to={`/character/${a.id}`} onClick={e => e.stopPropagation()}>{a.name}</Link>
                   <span style={{ color: 'var(--ink-faint)' }}> / </span>
-                  <Link to={`/character/${b.id}`}>{b.name}</Link>
+                  <Link to={`/character/${b.id}`} onClick={e => e.stopPropagation()}>{b.name}</Link>
                 </div>
                 <div className="rel-card-tags">
                   {(r.relations || []).map(t => (
                     <Link to={`/relation/${encodeURIComponent(t)}`}
+                      onClick={e => e.stopPropagation()}
                       className={`rel-tag${t === relation ? ' hi' : ''}`} key={t}>{t}</Link>
                   ))}
                 </div>

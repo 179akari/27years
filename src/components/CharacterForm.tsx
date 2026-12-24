@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, uploadImage, compressImage } from '../supabase'
 import { fetchEntries, fetchSources, fetchCharacters, fetchRelations, relationStats, searchEntries, entryPath, sortByRecent } from '../data'
-import type { Character, CharacterRelation, Entry } from '../types'
+import type { Character, CharacterRelation, Entry, RelationDraft } from '../types'
 import { SearchBar } from './EntrySearch'
 import RelationPicker from './RelationPicker'
 
@@ -16,7 +16,7 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
   const [sourceQ, setSourceQ] = useState('')
   const [chars, setChars] = useState<Character[]>([])
   const [allRelations, setAllRelations] = useState<CharacterRelation[]>([])
-  const [relMap, setRelMap] = useState<Map<string, string[]>>(new Map())
+  const [relMap, setRelMap] = useState<Map<string, RelationDraft>>(new Map())
 
   useEffect(() => {
     fetchEntries().then(setEntries).catch(console.error)
@@ -33,7 +33,8 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
     })
     fetchSources().then(all => setSelected(new Set(all.filter(s => s.character_id === id).map(s => s.entry_id))))
     fetchRelations().then(all => setRelMap(new Map(
-      all.filter(r => r.character_id === id).map(r => [r.related_id, r.relations || []])
+      all.filter(r => r.character_id === id)
+        .map(r => [r.related_id, { tags: r.relations || [], note: r.note || '' }])
     )))
   }, [id])
 
@@ -67,8 +68,12 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
       await supabase.from('character_relations').delete().eq('character_id', cid)
       if (relMap.size > 0) {
         const now = new Date().toISOString()
-        const rows = Array.from(relMap.entries()).map(([related_id, relations]) => ({
-          character_id: cid, related_id, relations, updated_at: now,
+        // 兼容尚未添加 note 列的旧表
+        const noteReady = !(await supabase.from('character_relations').select('note').limit(1)).error
+        const rows = Array.from(relMap.entries()).map(([related_id, d]) => ({
+          character_id: cid, related_id, relations: d.tags || [],
+          ...(noteReady ? { note: d.note || '' } : {}),
+          updated_at: now,
         }))
         const { error } = await supabase.from('character_relations').insert(rows)
         if (error) throw error
@@ -158,7 +163,7 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
           </div>
         </div>
         <div className="form-field full">
-          <label>人物关系（搜索已有人物，可自定义关系；用过的关系会自动记忆）</label>
+          <label>人物关系</label>
           <RelationPicker characters={chars} currentId={id} value={relMap}
             onChange={setRelMap} history={relHistory} />
         </div>

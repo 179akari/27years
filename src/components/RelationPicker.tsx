@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react'
-import type { Character } from '../types'
+import type { Character, RelationDraft } from '../types'
 import { splitTags } from '../data'
 
 const CHAR_LIMIT = 5
 
-/** 人物关系编辑区：搜索站内人物（最多 5 位）+ 自定义/点选关系标签 */
+/** 人物关系编辑区：搜索站内人物（最多 5 位）+ 自定义/点选关系标签 + 关系阐释 */
 export default function RelationPicker({
   characters, currentId, value, onChange, history,
 }: {
   characters: Character[]
   currentId?: string
-  value: Map<string, string[]>
-  onChange: (v: Map<string, string[]>) => void
+  value: Map<string, RelationDraft>
+  onChange: (v: Map<string, RelationDraft>) => void
   history: string[]
 }) {
   const [q, setQ] = useState('')
@@ -26,7 +26,7 @@ export default function RelationPicker({
 
   function add(cid: string) {
     const next = new Map(value)
-    next.set(cid, [])
+    next.set(cid, { tags: [], note: '' })
     onChange(next)
     setQ('')
   }
@@ -39,21 +39,30 @@ export default function RelationPicker({
 
   function onInput(cid: string, raw: string) {
     setDrafts(d => ({ ...d, [cid]: raw }))
+    const cur = value.get(cid) || { tags: [], note: '' }
     const next = new Map(value)
-    next.set(cid, splitTags(raw))
+    next.set(cid, { ...cur, tags: splitTags(raw) })
     onChange(next)
   }
 
   function setTags(cid: string, tags: string[]) {
     setDrafts(d => ({ ...d, [cid]: tags.join(', ') }))
+    const cur = value.get(cid) || { tags: [], note: '' }
     const next = new Map(value)
-    next.set(cid, tags)
+    next.set(cid, { ...cur, tags })
     onChange(next)
   }
 
   function toggleTag(cid: string, tag: string) {
-    const cur = value.get(cid) || []
-    setTags(cid, cur.includes(tag) ? cur.filter(t => t !== tag) : [...cur, tag])
+    const cur = value.get(cid) || { tags: [], note: '' }
+    setTags(cid, cur.tags.includes(tag) ? cur.tags.filter(t => t !== tag) : [...cur.tags, tag])
+  }
+
+  function onNote(cid: string, note: string) {
+    const cur = value.get(cid) || { tags: [], note: '' }
+    const next = new Map(value)
+    next.set(cid, { ...cur, note })
+    onChange(next)
   }
 
   return (
@@ -81,9 +90,10 @@ export default function RelationPicker({
 
       <div className="rel-pairs">
         {rows.length === 0 && <div className="empty">先在上方搜索并点选一位已有人物</div>}
-        {rows.map(([cid, tags]) => {
+        {rows.map(([cid, draft]) => {
           const c = byId.get(cid)
           if (!c) return null
+          const tags = draft.tags || []
           return (
             <div className="rel-pair" key={cid}>
               <div className="rel-pair-head">
@@ -108,6 +118,12 @@ export default function RelationPicker({
                         onClick={() => toggleTag(cid, t)}>{t}</button>
                     ))}
                 </div>
+              </div>
+              <div className="rel-note-field">
+                <label htmlFor={`rel-note-${cid}`}>关系阐释</label>
+                <textarea id={`rel-note-${cid}`} value={draft.note || ''}
+                  onChange={e => onNote(cid, e.target.value)}
+                  placeholder="写下这段关系的来龙去脉、一起看过的场面、想记住的一句话…" />
               </div>
             </div>
           )

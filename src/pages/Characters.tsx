@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fetchCharacters, fetchEntries, fetchSources, fetchRelations, monthKey } from '../data'
 import type { Character, CharacterRelation, CharacterSource, Entry } from '../types'
 import Pagination from '../components/Pagination'
@@ -104,6 +104,7 @@ export function Characters() {
 
 export function CharacterDetail() {
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const [chars, setChars] = useState<Character[]>([])
   const [entries, setEntries] = useState<Entry[]>([])
   const [sources, setSources] = useState<CharacterSource[]>([])
@@ -170,17 +171,19 @@ export function CharacterDetail() {
                     const other = charById.get(otherId)
                     if (!other) return null
                     return (
-                      <div className="rel-link" key={`${r.character_id}-${r.related_id}`}>
-                        <Link to={`/character/${other.id}`}>
+                      <div className="rel-link" key={`${r.character_id}-${r.related_id}`}
+                        onClick={() => navigate(`/relation-note/${r.character_id}/${r.related_id}`)}>
+                        <span className="rel-link-person">
                           {other.image_url
                             ? <img src={other.image_url} alt={other.name} />
                             : <span className="rel-avatar-ph">{other.name.slice(0, 1)}</span>}
-                        </Link>
-                        <Link className="nm" to={`/character/${other.id}`}>{other.name}</Link>
+                        </span>
+                        <span className="nm">{other.name}</span>
                         <span className="tags">
                           {(r.relations || []).length
                             ? r.relations.map(t => (
-                              <Link className="rel-tag" to={`/relation/${encodeURIComponent(t)}`} key={t}>{t}</Link>
+                              <Link className="rel-tag" to={`/relation/${encodeURIComponent(t)}`}
+                                onClick={e => e.stopPropagation()} key={t}>{t}</Link>
                             ))
                             : <span className="form-hint">未填写关系</span>}
                         </span>

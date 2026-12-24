@@ -4,6 +4,7 @@ import Home from './pages/Home'
 import Category from './pages/Category'
 import EntryDetail from './pages/EntryDetail'
 import { Tags, TagDetail, RelationDetail } from './pages/Tags'
+import RelationNote from './pages/RelationNote'
 import Year from './pages/Year'
 import { Characters, CharacterDetail } from './pages/Characters'
 import Login from './pages/Login'
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="/tags" element={<Tags />} />
           <Route path="/tag/:tag" element={<TagDetail />} />
           <Route path="/relation/:relation" element={<RelationDetail />} />
+          <Route path="/relation-note/:a/:b" element={<RelationNote />} />
           <Route path="/2027" element={<Year />} />
           <Route path="/characters" element={<Characters />} />
           <Route path="/character/:id" element={<CharacterDetail />} />

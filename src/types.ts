@@ -42,8 +42,15 @@ export interface CharacterRelation {
   character_id: string
   related_id: string
   relations: string[]
+  note?: string
   created_at?: string
   updated_at?: string
+}
+
+/** 人物编辑表单里的一组关系草稿 */
+export interface RelationDraft {
+  tags: string[]
+  note: string
 }
 
 export const TYPE_LABEL: Record<EntryType, string> = {

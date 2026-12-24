@@ -56,12 +56,14 @@ create table if not exists public.character_relations (
   character_id uuid not null references public.characters(id) on delete cascade,
   related_id   uuid not null references public.characters(id) on delete cascade,
   relations    text[] not null default '{}',
+  note         text not null default '',
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now(),
   primary key (character_id, related_id),
   check (character_id <> related_id)
 );
 
+alter table public.character_relations add column if not exists note text not null default '';
 create index if not exists character_relations_related_idx on public.character_relations(related_id);
 
 -- 4. 行级安全：所有人可读，仅登录用户可写

@@ -779,6 +779,39 @@ img { display: block; max-width: 100%; }
   padding: 1px 9px; font-size: 11px; color: #3B7A62; font-family: var(--text);
 }
 .rel-tag.hi { background: var(--pink); border-color: var(--pink-line); color: #A86584; }
+.rel-link { cursor: pointer; transition: border-color .2s, background .2s; }
+.rel-link:hover { border-color: var(--pink-d); background: #FFF9FC; }
+.rel-card { cursor: pointer; }
+.rel-note-field { margin-top: 11px; padding-top: 10px; border-top: 1px dashed var(--line-strong); }
+.rel-note-field label { display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; color: #7A5B66; margin-bottom: 6px; }
+.rel-note-field label small { font-size: 10px; color: var(--ink-faint); font-weight: 400; }
+.rel-note-field textarea { width: 100%; min-height: 76px; border: 1.5px solid var(--line-strong);
+  background: #FFFDF8; border-radius: 7px; padding: 9px 11px; font-family: var(--kai);
+  font-size: 14px; line-height: 1.85; color: var(--ink); outline: none; resize: vertical; }
+.rel-note-field textarea:focus { border-color: var(--mint); }
+.note-sheet { background: linear-gradient(170deg, var(--kraft) 0%, var(--kraft-2) 100%);
+  border: 1.5px solid var(--kraft-line); border-radius: 12px; padding: 24px 26px;
+  box-shadow: var(--shadow-md); position: relative; margin-top: 14px; overflow: hidden; }
+.note-sheet::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 8px;
+  background: linear-gradient(90deg, var(--mint-l), var(--pink)); }
+.sheet-pair { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 8px 0 14px; }
+.sheet-pair img, .sheet-avatar-ph { width: 72px; height: 72px; border-radius: 50%; object-fit: cover;
+  border: 2.5px solid #7FC4B4; background: var(--mint-l); box-shadow: 0 3px 8px rgba(120, 105, 88, .14);
+  display: inline-flex; align-items: center; justify-content: center; font-family: var(--title); font-size: 26px; color: #9A8E80; }
+.sheet-pair .heart { font-family: var(--script); font-size: 28px; color: var(--pink-d); }
+.sheet-tags { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
+.sheet-label { font-family: var(--title); font-size: 16px; color: #7A5B66; margin: 0 0 9px;
+  display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.sheet-label small { font-family: var(--script); font-size: 14px; color: var(--ink-faint); font-weight: 400; }
+.sheet-body { background: #FFFDF9; border: 1px solid var(--line); border-radius: 8px;
+  padding: 18px 20px; font-family: var(--kai); font-size: 15px; line-height: 2;
+  color: var(--ink); white-space: pre-wrap; min-height: 110px; }
+.sheet-body.empty { color: var(--ink-faint); text-align: center; font-family: var(--text); font-size: 12px; line-height: 2.4; }
+.sheet-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+@media (max-width: 600px) {
+  .sheet-pair img, .sheet-avatar-ph { width: 58px; height: 58px; }
+}
 
 /* ============ 表单 / 后台（保持干净好操作） ============ */
 .form-card { background: var(--card); border: 2px solid var(--border); padding: 26px; border-radius: 12px; }
