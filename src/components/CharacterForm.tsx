@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, uploadImage, compressImage } from '../supabase'
-import { fetchEntries, fetchSources, searchEntries, entryPath, sortByRecent } from '../data'
-import type { Character, Entry } from '../types'
+import { fetchEntries, fetchSources, fetchCharacters, fetchRelations, relationStats, searchEntries, entryPath, sortByRecent } from '../data'
+import type { Character, CharacterRelation, Entry } from '../types'
 import { SearchBar } from './EntrySearch'
+import RelationPicker from './RelationPicker'
 
 export default function CharacterForm({ id, onDone }: { id?: string; onDone: () => void }) {
   const [form, setForm] = useState<Partial<Character>>({ name: '', cognition: '', image_url: null })
@@ -13,15 +14,30 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(false)
   const [sourceQ, setSourceQ] = useState('')
+  const [chars, setChars] = useState<Character[]>([])
+  const [allRelations, setAllRelations] = useState<CharacterRelation[]>([])
+  const [relMap, setRelMap] = useState<Map<string, string[]>>(new Map())
 
   useEffect(() => {
     fetchEntries().then(setEntries).catch(console.error)
-    if (!id) { setForm({ name: '', cognition: '', image_url: null }); setSelected(new Set()); return }
+    fetchCharacters().then(setChars).catch(console.error)
+    fetchRelations().then(setAllRelations).catch(console.error)
+    if (!id) {
+      setForm({ name: '', cognition: '', image_url: null })
+      setSelected(new Set())
+      setRelMap(new Map())
+      return
+    }
     supabase.from('characters').select('*').eq('id', id).single().then(({ data }) => {
       if (data) setForm(data as Character)
     })
     fetchSources().then(all => setSelected(new Set(all.filter(s => s.character_id === id).map(s => s.entry_id))))
+    fetchRelations().then(all => setRelMap(new Map(
+      all.filter(r => r.character_id === id).map(r => [r.related_id, r.relations || []])
+    )))
   }, [id])
+
+  const relHistory = useMemo(() => relationStats(allRelations).map(([t]) => t), [allRelations])
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
@@ -46,6 +62,15 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
       if (selected.size > 0) {
         const rows = Array.from(selected).map(eid => ({ character_id: cid, entry_id: eid }))
         const { error } = await supabase.from('character_sources').insert(rows)
+        if (error) throw error
+      }
+      await supabase.from('character_relations').delete().eq('character_id', cid)
+      if (relMap.size > 0) {
+        const now = new Date().toISOString()
+        const rows = Array.from(relMap.entries()).map(([related_id, relations]) => ({
+          character_id: cid, related_id, relations, updated_at: now,
+        }))
+        const { error } = await supabase.from('character_relations').insert(rows)
         if (error) throw error
       }
       onDone()
@@ -131,6 +156,11 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
               )
             })}
           </div>
+        </div>
+        <div className="form-field full">
+          <label>人物关系（搜索已有人物，可自定义关系；用过的关系会自动记忆）</label>
+          <RelationPicker characters={chars} currentId={id} value={relMap}
+            onChange={setRelMap} history={relHistory} />
         </div>
       </div>
       <div className="form-actions">

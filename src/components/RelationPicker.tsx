@@ -1,0 +1,127 @@
+import { useMemo, useState } from 'react'
+import type { Character } from '../types'
+import { splitTags } from '../data'
+
+const CHAR_LIMIT = 5
+
+/** 人物关系编辑区：搜索站内人物（最多 5 位）+ 自定义/点选关系标签 */
+export default function RelationPicker({
+  characters, currentId, value, onChange, history,
+}: {
+  characters: Character[]
+  currentId?: string
+  value: Map<string, string[]>
+  onChange: (v: Map<string, string[]>) => void
+  history: string[]
+}) {
+  const [q, setQ] = useState('')
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const byId = useMemo(() => new Map(characters.map(c => [c.id, c])), [characters])
+  const kw = q.trim().toLowerCase()
+  const matched = useMemo(() => characters.filter(c =>
+    c.id !== currentId && !value.has(c.id) && (!kw || c.name.toLowerCase().includes(kw))
+  ), [characters, currentId, value, kw])
+  const options = matched.slice(0, CHAR_LIMIT)
+  const rows = Array.from(value.entries())
+
+  function add(cid: string) {
+    const next = new Map(value)
+    next.set(cid, [])
+    onChange(next)
+    setQ('')
+  }
+
+  function remove(cid: string) {
+    const next = new Map(value)
+    next.delete(cid)
+    onChange(next)
+  }
+
+  function onInput(cid: string, raw: string) {
+    setDrafts(d => ({ ...d, [cid]: raw }))
+    const next = new Map(value)
+    next.set(cid, splitTags(raw))
+    onChange(next)
+  }
+
+  function setTags(cid: string, tags: string[]) {
+    setDrafts(d => ({ ...d, [cid]: tags.join(', ') }))
+    const next = new Map(value)
+    next.set(cid, tags)
+    onChange(next)
+  }
+
+  function toggleTag(cid: string, tag: string) {
+    const cur = value.get(cid) || []
+    setTags(cid, cur.includes(tag) ? cur.filter(t => t !== tag) : [...cur, tag])
+  }
+
+  return (
+    <div className="rel-box">
+      <div className="rel-box-title">
+        <b>关系登记</b>
+        <span className="form-hint">已登记 {rows.length} 位关联人物</span>
+      </div>
+      <div className="search-line">
+        <input value={q} onChange={e => setQ(e.target.value)} placeholder="搜索已有人物姓名…" />
+      </div>
+      <div className="char-options">
+        {characters.length === 0 && <span className="form-hint">暂无人物，请先添加人物。</span>}
+        {characters.length > 0 && options.length === 0 && <span className="form-hint">没有匹配的人物</span>}
+        {options.map(c => (
+          <button type="button" className="char-opt" key={c.id} onClick={() => add(c.id)}>
+            {c.image_url
+              ? <img src={c.image_url} alt={c.name} />
+              : <span className="char-opt-ph">{c.name.slice(0, 1)}</span>}
+            {c.name}<span style={{ color: 'var(--pink-d)', marginLeft: 2 }}>+</span>
+          </button>
+        ))}
+        {matched.length > CHAR_LIMIT && <span className="form-hint">仅显示前 5 位，输入关键词缩小范围</span>}
+      </div>
+
+      <div className="rel-pairs">
+        {rows.length === 0 && <div className="empty">先在上方搜索并点选一位已有人物</div>}
+        {rows.map(([cid, tags]) => {
+          const c = byId.get(cid)
+          if (!c) return null
+          return (
+            <div className="rel-pair" key={cid}>
+              <div className="rel-pair-head">
+                {c.image_url
+                  ? <img src={c.image_url} alt={c.name} />
+                  : <span className="rel-pair-ph">{c.name.slice(0, 1)}</span>}
+                <span className="nm">{c.name}</span>
+                <span className="hint">关系标签</span>
+                <button type="button" className="del-btn" onClick={() => remove(cid)}>移除</button>
+              </div>
+              <div className="tag-picker">
+                <input value={drafts[cid] ?? tags.join(', ')}
+                  onChange={e => onInput(cid, e.target.value)}
+                  placeholder="自定义关系，多个用逗号分隔，如：好友, 搭档" />
+                <div className="tag-picker-head"><span className="form-hint">用过的关系 · 点选或取消</span></div>
+                <div className="tag-suggest">
+                  {history.length === 0
+                    ? <span className="form-hint">还没有填过关系</span>
+                    : history.map(t => (
+                      <button type="button" key={t}
+                        className={`tag-chip${tags.includes(t) ? ' on' : ''}`}
+                        onClick={() => toggleTag(cid, t)}>{t}</button>
+                    ))}
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      <div className="memory-strip">
+        <div className="ttl">用过的关系 · 下次填写自动显示（和「用过的标签」一样）</div>
+        <div className="memory-chips">
+          {history.length === 0
+            ? <span className="form-hint">还没有填过关系</span>
+            : history.map(t => <span className="memory-chip" key={t}>{t}</span>)}
+        </div>
+      </div>
+    </div>
+  )
+}

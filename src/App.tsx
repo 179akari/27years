@@ -3,7 +3,7 @@ import Layout from './components/Layout'
 import Home from './pages/Home'
 import Category from './pages/Category'
 import EntryDetail from './pages/EntryDetail'
-import { Tags, TagDetail } from './pages/Tags'
+import { Tags, TagDetail, RelationDetail } from './pages/Tags'
 import Year from './pages/Year'
 import { Characters, CharacterDetail } from './pages/Characters'
 import Login from './pages/Login'
@@ -21,6 +21,7 @@ export default function App() {
           <Route path="/item/:id" element={<EntryDetail />} />
           <Route path="/tags" element={<Tags />} />
           <Route path="/tag/:tag" element={<TagDetail />} />
+          <Route path="/relation/:relation" element={<RelationDetail />} />
           <Route path="/2027" element={<Year />} />
           <Route path="/characters" element={<Characters />} />
           <Route path="/character/:id" element={<CharacterDetail />} />

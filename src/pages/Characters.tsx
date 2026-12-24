@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { fetchCharacters, fetchEntries, fetchSources, monthKey } from '../data'
-import type { Character, CharacterSource, Entry } from '../types'
+import { fetchCharacters, fetchEntries, fetchSources, fetchRelations, monthKey } from '../data'
+import type { Character, CharacterRelation, CharacterSource, Entry } from '../types'
 import Pagination from '../components/Pagination'
 import { EntrySearchResults, SearchBar } from '../components/EntrySearch'
 
@@ -107,12 +107,14 @@ export function CharacterDetail() {
   const [chars, setChars] = useState<Character[]>([])
   const [entries, setEntries] = useState<Entry[]>([])
   const [sources, setSources] = useState<CharacterSource[]>([])
+  const [relations, setRelations] = useState<CharacterRelation[]>([])
   const [page, setPage] = useState(1)
 
   useEffect(() => {
     fetchCharacters().then(setChars).catch(console.error)
     fetchEntries().then(setEntries).catch(console.error)
     fetchSources().then(setSources).catch(console.error)
+    fetchRelations().then(setRelations).catch(console.error)
   }, [])
   useEffect(() => { setPage(1) }, [id])
 
@@ -125,6 +127,8 @@ export function CharacterDetail() {
   const pageCount = Math.ceil(srcEntries.length / SOURCE_PAGE_SIZE)
   const safePage = Math.min(page, Math.max(1, pageCount))
   const pageSrc = srcEntries.slice((safePage - 1) * SOURCE_PAGE_SIZE, safePage * SOURCE_PAGE_SIZE)
+  const relRows = relations.filter(r => r.character_id === c.id || r.related_id === c.id)
+  const charById = new Map(chars.map(x => [x.id, x]))
 
   return (
     <>
@@ -157,6 +161,35 @@ export function CharacterDetail() {
               </div>
               {c.cognition && <div className="note-paper">{c.cognition}</div>}
             </div>
+            {relRows.length > 0 && (
+              <div className="rel-section">
+                <h3>人物关系</h3>
+                <div className="rel-links">
+                  {relRows.map(r => {
+                    const otherId = r.character_id === c.id ? r.related_id : r.character_id
+                    const other = charById.get(otherId)
+                    if (!other) return null
+                    return (
+                      <div className="rel-link" key={`${r.character_id}-${r.related_id}`}>
+                        <Link to={`/character/${other.id}`}>
+                          {other.image_url
+                            ? <img src={other.image_url} alt={other.name} />
+                            : <span className="rel-avatar-ph">{other.name.slice(0, 1)}</span>}
+                        </Link>
+                        <Link className="nm" to={`/character/${other.id}`}>{other.name}</Link>
+                        <span className="tags">
+                          {(r.relations || []).length
+                            ? r.relations.map(t => (
+                              <Link className="rel-tag" to={`/relation/${encodeURIComponent(t)}`} key={t}>{t}</Link>
+                            ))
+                            : <span className="form-hint">未填写关系</span>}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
             <div className="index-head"><h3>出处索引</h3><span className="count">{srcEntries.length} 条</span></div>
             {srcEntries.length === 0 ? <p className="page-sub">暂无关联出处</p> : (
               <div className="index-list">

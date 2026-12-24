@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchEntries, leafEntries, stars } from '../data'
-import type { Entry, EntryType } from '../types'
+import { fetchEntries, fetchRelations, leafEntries, relationStats, stars } from '../data'
+import type { CharacterRelation, Entry, EntryType } from '../types'
 import { TYPE_LABEL } from '../types'
 
 export default function Year() {
   const [entries, setEntries] = useState<Entry[]>([])
-  useEffect(() => { fetchEntries().then(setEntries).catch(console.error) }, [])
+  const [relations, setRelations] = useState<CharacterRelation[]>([])
+  useEffect(() => {
+    fetchEntries().then(setEntries).catch(console.error)
+    fetchRelations().then(setRelations).catch(console.error)
+  }, [])
 
   const leaves = useMemo(() => leafEntries(entries).filter(e => e.year === 2027), [entries])
 
@@ -40,8 +44,12 @@ export default function Year() {
       const k = t.trim()
       if (k) tagCount.set(k, (tagCount.get(k) || 0) + 1)
     }))
+    // 人物关系作为标签的一部分加入年度统计
+    const relStats = relationStats(relations)
+    relStats.forEach(([t, c]) => tagCount.set(t, (tagCount.get(t) || 0) + c))
+    const relSet = new Set(relStats.map(([t]) => t))
     const topTags = Array.from(tagCount.entries())
-      .sort((a, b) => b[1] - a[1]).slice(0, 5)
+      .sort((a, b) => b[1] - a[1]).slice(0, 8)
 
     const typeCount = leaves.reduce((r, e) => { r[e.type] = (r[e.type] || 0) + 1; return r },
       {} as Record<EntryType, number>)
@@ -78,8 +86,8 @@ export default function Year() {
 
     const listLine = `已读完/看完 ${done} 条，正在进行的 ${doing} 条，还有 ${want} 条静静躺在想看清单里。`
 
-    return { topTags, tasteLine, tagLine, scoreLine, listLine }
-  }, [leaves])
+    return { topTags, relSet, relStats, tasteLine, tagLine, scoreLine, listLine }
+  }, [leaves, relations])
 
   // 分类占比圆环（conic-gradient）
   const total = leaves.length || 1
@@ -113,10 +121,12 @@ export default function Year() {
         {summary.tagLine && <p className="summary-line">{summary.tagLine}</p>}
         <div className="summary-chips">
           {summary.topTags.map(([tag, n]) => (
-            <span className="summary-chip" key={tag}># {tag}<i>×{n}</i></span>
+            <span className={`summary-chip${summary.relSet.has(tag) ? ' rel' : ''}`} key={tag}># {tag}<i>×{n}</i></span>
           ))}
         </div>
+        <div className="legend-line"><span>白底 = 类型标签（条目）</span><span>薄荷底 = 关系标签（人物）</span></div>
         <div className="summary-divider" />
+        <p className="summary-line"><b>最在意的关系</b>　{summary.relStats.slice(0, 5).map(([t, c]) => `「${t}」${c} 次`).join('、') || '暂无'}</p>
         <p className="summary-line"><b>高分与清单</b>　{summary.scoreLine}</p>
         <p className="summary-line">{summary.listLine}</p>
       </div>

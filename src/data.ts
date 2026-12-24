@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Entry, Character, CharacterSource } from './types'
+import type { Entry, Character, CharacterSource, CharacterRelation } from './types'
 
 export interface TreeNode {
   entry: Entry
@@ -24,6 +24,32 @@ export async function fetchSources(): Promise<CharacterSource[]> {
   const { data, error } = await supabase.from('character_sources').select('*')
   if (error) throw error
   return (data ?? []) as CharacterSource[]
+}
+
+/** 人物关系；表未建立时安静返回空数组，避免影响站内其他页面 */
+export async function fetchRelations(): Promise<CharacterRelation[]> {
+  try {
+    const { data, error } = await supabase.from('character_relations').select('*')
+    if (error) { console.warn('character_relations:', error.message); return [] }
+    return (data ?? []) as CharacterRelation[]
+  } catch (err) {
+    console.warn('character_relations:', err)
+    return []
+  }
+}
+
+/** 统计关系标签的使用次数（按次数降序、名称排序） */
+export function relationStats(rows: CharacterRelation[]): [string, number][] {
+  const m = new Map<string, number>()
+  rows.forEach(r => (r.relations || []).forEach(t => {
+    const k = t.trim()
+    if (k) m.set(k, (m.get(k) || 0) + 1)
+  }))
+  return Array.from(m.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+}
+
+export function splitTags(text: string): string[] {
+  return Array.from(new Set(text.split(/[,，]/).map(t => t.trim()).filter(Boolean)))
 }
 
 /** 由扁平条目构建无限层级树；孤儿节点按顶层处理 */

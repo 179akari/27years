@@ -37,6 +37,15 @@ export interface CharacterSource {
   entry_id: string
 }
 
+/** 人物关系：character_id 对 related_id 的一组关系标签（单向记录，详情双向展示） */
+export interface CharacterRelation {
+  character_id: string
+  related_id: string
+  relations: string[]
+  created_at?: string
+  updated_at?: string
+}
+
 export const TYPE_LABEL: Record<EntryType, string> = {
   reading: '阅读',
   watching: '观影',
