@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Character, RelationDraft } from '../types'
 import { splitTags } from '../data'
 
@@ -6,16 +6,30 @@ const CHAR_LIMIT = 5
 
 /** 人物关系编辑区：搜索站内人物（最多 5 位）+ 自定义/点选关系标签 + 关系阐释 */
 export default function RelationPicker({
-  characters, currentId, value, onChange, history,
+  characters, currentId, value, onChange, history, focusId,
 }: {
   characters: Character[]
   currentId?: string
   value: Map<string, RelationDraft>
   onChange: (v: Map<string, RelationDraft>) => void
   history: string[]
+  focusId?: string
 }) {
   const [q, setQ] = useState('')
   const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const pairRefs = useRef<Record<string, HTMLDivElement | null>>({})
+  const hasFocus = !!(focusId && value.has(focusId))
+  useEffect(() => {
+    if (!focusId || !hasFocus) return
+    const el = pairRefs.current[focusId]
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const ta = el.querySelector('textarea')
+    const ft = ta ? window.setTimeout(() => ta.focus({ preventScroll: true }), 260) : undefined
+    el.classList.add('focused')
+    const ht = window.setTimeout(() => el.classList.remove('focused'), 2400)
+    return () => { if (ft) window.clearTimeout(ft); window.clearTimeout(ht) }
+  }, [focusId, hasFocus])
   const byId = useMemo(() => new Map(characters.map(c => [c.id, c])), [characters])
   const kw = q.trim().toLowerCase()
   const matched = useMemo(() => characters.filter(c =>
@@ -95,7 +109,7 @@ export default function RelationPicker({
           if (!c) return null
           const tags = draft.tags || []
           return (
-            <div className="rel-pair" key={cid}>
+            <div className="rel-pair" key={cid} ref={el => { pairRefs.current[cid] = el }}>
               <div className="rel-pair-head">
                 {c.image_url
                   ? <img src={c.image_url} alt={c.name} />

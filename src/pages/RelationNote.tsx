@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { fetchCharacters, fetchRelations } from '../data'
+import { supabase } from '../supabase'
 import type { Character, CharacterRelation } from '../types'
 
 /** 两人关系的详情页：展示关系标签与关系阐释 */
@@ -23,6 +24,16 @@ export default function RelationNote() {
   const tags = row?.relations || []
   const backTag = tags[0]
   const note = (row?.note || '').trim()
+
+  async function goEdit() {
+    if (!a || !b) return
+    // 关系由其中一方持有，打开持有方人物编辑并定位到另一方的关系阐释
+    const ownerId = row?.character_id === b ? b : a
+    const otherId = ownerId === a ? b : a
+    const target = `/admin?edit=character&id=${encodeURIComponent(ownerId)}&focus=${encodeURIComponent(otherId)}`
+    const { data } = await supabase.auth.getUser()
+    navigate(data.user ? target : `/login?next=${encodeURIComponent(target)}`)
+  }
 
   if (!ca || !cb) return <div className="empty">人物不存在或尚未加载。</div>
 
@@ -61,7 +72,7 @@ export default function RelationNote() {
           {note || '还没有写下这段关系的阐释'}
         </div>
         <div className="sheet-actions">
-          <button className="btn" type="button" onClick={() => navigate('/login')}>✎ 编辑这段关系</button>
+          <button className="btn" type="button" onClick={goEdit}>✎ 编辑这段关系</button>
         </div>
       </div>
     </>

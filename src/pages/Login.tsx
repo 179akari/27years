@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabase'
 
 export default function Login() {
@@ -8,6 +8,9 @@ export default function Login() {
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(false)
   const nav = useNavigate()
+  const [params] = useSearchParams()
+  const rawNext = params.get('next') || ''
+  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/admin'
 
   async function signIn(e: React.FormEvent) {
     e.preventDefault()
@@ -15,7 +18,7 @@ export default function Login() {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     setLoading(false)
     if (error) setMsg(error.message)
-    else nav('/admin')
+    else nav(next, { replace: true })
   }
 
   return (

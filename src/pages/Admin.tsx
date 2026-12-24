@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabase'
 import { fetchEntries, fetchCharacters, formatDate } from '../data'
 import type { Entry, Character } from '../types'
@@ -13,14 +13,21 @@ type Tab = 'entries' | 'characters'
 const PAGE_SIZE = 20
 
 export default function Admin() {
+  const nav = useNavigate()
+  const location = useLocation()
+  const [params] = useSearchParams()
+  const deepEdit = params.get('edit') === 'character'
+  const deepId = params.get('id') || undefined
+  const focusId = params.get('focus') || undefined
   const [user, setUser] = useState<boolean | null>(null)
   const [entries, setEntries] = useState<Entry[]>([])
   const [chars, setChars] = useState<Character[]>([])
-  const [editing, setEditing] = useState<{ kind: Tab; id?: string } | null>(null)
-  const [tab, setTab] = useState<Tab>('entries')
+  const [editing, setEditing] = useState<{ kind: Tab; id?: string } | null>(
+    deepEdit ? { kind: 'characters', id: deepId } : null
+  )
+  const [tab, setTab] = useState<Tab>(deepEdit ? 'characters' : 'entries')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
-  const nav = useNavigate()
 
   const reload = () => {
     fetchEntries().then(setEntries).catch(console.error)
@@ -29,10 +36,15 @@ export default function Admin() {
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
-      if (!data.user) nav('/login')
+      if (!data.user) nav('/login?next=' + encodeURIComponent(location.pathname + location.search))
       else { setUser(true); reload() }
     })
   }, [])
+
+  function finishEdit() {
+    setEditing(null)
+    if (params.has('edit')) nav('/admin', { replace: true })
+  }
 
   async function logout() { await supabase.auth.signOut(); nav('/login') }
   async function remove(kind: Tab, id: string) {
@@ -83,7 +95,7 @@ export default function Admin() {
           </div>
           {editing.kind === 'entries'
             ? <EntryForm id={editing.id} onDone={() => { setEditing(null); reload() }} />
-            : <CharacterForm id={editing.id} onDone={() => { setEditing(null); reload() }} />}
+            : <CharacterForm id={editing.id} focusId={focusId} onDone={() => { finishEdit(); reload() }} />}
         </>
       ) : (
         <>

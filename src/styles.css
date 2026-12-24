@@ -926,6 +926,7 @@ img { display: block; max-width: 100%; }
 .rel-pairs { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
 .rel-pairs .empty { padding: 14px; font-size: 12px; }
 .rel-pair { background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 14px; box-shadow: 2px 2px 0 rgba(168, 155, 140, .2); }
+.rel-pair.focused { border-color: var(--pink-d); box-shadow: 0 0 0 3px rgba(240, 160, 190, .28), 2px 2px 0 rgba(168, 155, 140, .2); }
 .rel-pair-head { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
 .rel-pair-head img, .rel-pair-ph {
   width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--mint);

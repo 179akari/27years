@@ -5,7 +5,7 @@ import type { Character, CharacterRelation, Entry, RelationDraft } from '../type
 import { SearchBar } from './EntrySearch'
 import RelationPicker from './RelationPicker'
 
-export default function CharacterForm({ id, onDone }: { id?: string; onDone: () => void }) {
+export default function CharacterForm({ id, focusId, onDone }: { id?: string; focusId?: string; onDone: () => void }) {
   const [form, setForm] = useState<Partial<Character>>({ name: '', cognition: '', image_url: null })
   const [entries, setEntries] = useState<Entry[]>([])
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -165,7 +165,7 @@ export default function CharacterForm({ id, onDone }: { id?: string; onDone: () 
         <div className="form-field full">
           <label>人物关系</label>
           <RelationPicker characters={chars} currentId={id} value={relMap}
-            onChange={setRelMap} history={relHistory} />
+            onChange={setRelMap} history={relHistory} focusId={focusId} />
         </div>
       </div>
       <div className="form-actions">
