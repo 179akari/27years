@@ -1,37 +1,42 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../supabase'
-import { fetchEntries, fetchCharacters, formatDate } from '../data'
-import type { Entry, Character } from '../types'
+import { fetchEntries, fetchCharacters, fetchSettings, formatDate } from '../data'
+import type { Entry, Character, SettingItem } from '../types'
 import { TYPE_LABEL, SUBTYPE_LABEL } from '../types'
 import EntryForm from '../components/EntryForm'
 import CharacterForm from '../components/CharacterForm'
+import SettingForm from '../components/SettingForm'
 import Pagination from '../components/Pagination'
 import { SearchBar } from '../components/EntrySearch'
 
-type Tab = 'entries' | 'characters'
+type Tab = 'entries' | 'characters' | 'settings'
 const PAGE_SIZE = 20
+const TAB_LABEL: Record<Tab, string> = { entries: '条目', characters: '人物', settings: '设定' }
 
 export default function Admin() {
   const nav = useNavigate()
   const location = useLocation()
   const [params] = useSearchParams()
-  const deepEdit = params.get('edit') === 'character'
+  const deepEdit = params.get('edit')
+  const deepKind: Tab | null = deepEdit === 'character' ? 'characters' : deepEdit === 'setting' ? 'settings' : null
   const deepId = params.get('id') || undefined
   const focusId = params.get('focus') || undefined
   const [user, setUser] = useState<boolean | null>(null)
   const [entries, setEntries] = useState<Entry[]>([])
   const [chars, setChars] = useState<Character[]>([])
+  const [settings, setSettings] = useState<SettingItem[]>([])
   const [editing, setEditing] = useState<{ kind: Tab; id?: string } | null>(
-    deepEdit ? { kind: 'characters', id: deepId } : null
+    deepKind ? { kind: deepKind, id: deepId } : null
   )
-  const [tab, setTab] = useState<Tab>(deepEdit ? 'characters' : 'entries')
+  const [tab, setTab] = useState<Tab>(deepKind || 'entries')
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
 
   const reload = () => {
     fetchEntries().then(setEntries).catch(console.error)
     fetchCharacters().then(setChars).catch(console.error)
+    fetchSettings().then(setSettings).catch(console.error)
   }
 
   useEffect(() => {
@@ -49,7 +54,7 @@ export default function Admin() {
   async function logout() { await supabase.auth.signOut(); nav('/login') }
   async function remove(kind: Tab, id: string) {
     if (!confirm('确认删除？此操作不可撤销。')) return
-    const table = kind === 'entries' ? 'entries' : 'characters'
+    const table = kind === 'entries' ? 'entries' : kind === 'characters' ? 'characters' : 'settings'
     await supabase.from(table).delete().eq('id', id)
     reload()
   }
@@ -69,7 +74,11 @@ export default function Admin() {
     ? chars.filter(c => [c.name, c.cognition].some(v => (v || '').toLowerCase().includes(kw)))
     : chars, [chars, kw])
 
-  const total = tab === 'entries' ? filteredEntries.length : filteredChars.length
+  const filteredSettings = useMemo(() => kw
+    ? settings.filter(s => s.name.toLowerCase().includes(kw))
+    : settings, [settings, kw])
+
+  const total = tab === 'entries' ? filteredEntries.length : tab === 'characters' ? filteredChars.length : filteredSettings.length
   const pageCount = Math.ceil(total / PAGE_SIZE)
   const safePage = Math.min(page, Math.max(1, pageCount))
   const changeQuery = (v: string) => { setQ(v); setPage(1) }
@@ -83,7 +92,7 @@ export default function Admin() {
         <div className="page-kicker">Private · Admin</div>
         <h1 className="page-title">内容管理</h1>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 8 }}>
-          <button className="btn btn-sm" onClick={() => setEditing({ kind: tab })}>+ 新增{tab === 'entries' ? '条目' : '人物'}</button>
+          <button className="btn btn-sm" onClick={() => setEditing({ kind: tab })}>+ 新增{TAB_LABEL[tab]}</button>
           <button className="btn btn-ghost btn-sm" onClick={logout}>退出登录</button>
         </div>
       </div>
@@ -91,17 +100,20 @@ export default function Admin() {
       {editing ? (
         <>
           <div className="section-head">
-            <h2>{editing.id ? '编辑' : '新增'}{editing.kind === 'entries' ? '条目' : '人物'}</h2>
+            <h2>{editing.id ? '编辑' : '新增'}{TAB_LABEL[editing.kind]}</h2>
           </div>
           {editing.kind === 'entries'
             ? <EntryForm id={editing.id} onDone={() => { setEditing(null); reload() }} />
-            : <CharacterForm id={editing.id} focusId={focusId} onDone={() => { finishEdit(); reload() }} />}
+            : editing.kind === 'characters'
+              ? <CharacterForm id={editing.id} focusId={focusId} onDone={() => { finishEdit(); reload() }} />
+              : <SettingForm id={editing.id} onDone={() => { finishEdit(); reload() }} />}
         </>
       ) : (
         <>
           <div className="chip-row" style={{ marginBottom: 16 }}>
             <button className={`chip ${tab === 'entries' ? 'on' : ''}`} onClick={() => changeTab('entries')}>条目（{entries.length}）</button>
             <button className={`chip ${tab === 'characters' ? 'on' : ''}`} onClick={() => changeTab('characters')}>人物（{chars.length}）</button>
+            <button className={`chip ${tab === 'settings' ? 'on' : ''}`} onClick={() => changeTab('settings')}>设定志（{settings.length}）</button>
           </div>
           <div className="toolbar reveal-1">
             <SearchBar
@@ -109,7 +121,7 @@ export default function Admin() {
               onChange={changeQuery}
               placeholder={tab === 'entries'
                 ? '搜索所有层级条目（标题 / 创作者 / 笔记 / 标签 / 上级）…'
-                : '搜索人物（姓名 / 认知）…'}
+                : tab === 'characters' ? '搜索人物（姓名 / 认知）…' : '搜索设定名称…'}
             />
           </div>
           {tab === 'entries' ? (
@@ -133,7 +145,7 @@ export default function Admin() {
                 ))}
               </tbody>
             </table>
-          ) : (
+          ) : tab === 'characters' ? (
             <table className="admin-table">
               <thead><tr><th>姓名</th><th>认知</th><th>图片</th><th>操作</th></tr></thead>
               <tbody>
@@ -146,6 +158,25 @@ export default function Admin() {
                       <div className="admin-actions">
                         <button className="btn btn-ghost btn-sm" onClick={() => setEditing({ kind: 'characters', id: c.id })}>编辑</button>
                         <button className="btn btn-danger btn-sm" onClick={() => remove('characters', c.id)}>删除</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <table className="admin-table">
+              <thead><tr><th>设定名称</th><th>内容</th><th>圈画列</th><th>操作</th></tr></thead>
+              <tbody>
+                {filteredSettings.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE).map(s => (
+                  <tr key={s.id}>
+                    <td><Link to={`/setting/${s.id}`}>{s.name}</Link></td>
+                    <td>{s.rows.length} 行</td>
+                    <td>{s.highlight_col >= 0 ? `第 ${s.highlight_col + 1} 列` : '—'}</td>
+                    <td>
+                      <div className="admin-actions">
+                        <button className="btn btn-ghost btn-sm" onClick={() => setEditing({ kind: 'settings', id: s.id })}>编辑</button>
+                        <button className="btn btn-danger btn-sm" onClick={() => remove('settings', s.id)}>删除</button>
                       </div>
                     </td>
                   </tr>

@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Entry, Character, CharacterSource, CharacterRelation } from './types'
+import type { Entry, Character, CharacterSource, CharacterRelation, EntryMoment, SettingItem, SettingSource } from './types'
 
 export interface TreeNode {
   entry: Entry
@@ -46,6 +46,78 @@ export function relationStats(rows: CharacterRelation[]): [string, number][] {
     if (k) m.set(k, (m.get(k) || 0) + 1)
   }))
   return Array.from(m.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+}
+
+/** 条目精彩瞬间；表未建立时安静返回空数组 */
+export async function fetchMoments(): Promise<EntryMoment[]> {
+  try {
+    const { data, error } = await supabase.from('entry_moments').select('*')
+    if (error) { console.warn('entry_moments:', error.message); return [] }
+    return ((data ?? []) as EntryMoment[]).sort((a, b) =>
+      (a.entry_id === b.entry_id ? a.position - b.position : a.entry_id.localeCompare(b.entry_id)))
+  } catch (err) {
+    console.warn('entry_moments:', err)
+    return []
+  }
+}
+
+/** 设定志；表未建立时安静返回空数组 */
+export async function fetchSettings(): Promise<SettingItem[]> {
+  try {
+    const { data, error } = await supabase.from('settings').select('*').order('created_at', { ascending: false })
+    if (error) { console.warn('settings:', error.message); return [] }
+    return ((data ?? []) as SettingItem[]).map(s => ({
+      ...s,
+      rows: Array.isArray(s.rows) ? s.rows.map(r => Array.isArray(r) ? r.map(String) : []) : [],
+    }))
+  } catch (err) {
+    console.warn('settings:', err)
+    return []
+  }
+}
+
+/** 设定 ↔ 关联作品；表未建立时安静返回空数组 */
+export async function fetchSettingSources(): Promise<SettingSource[]> {
+  try {
+    const { data, error } = await supabase.from('setting_sources').select('*')
+    if (error) { console.warn('setting_sources:', error.message); return [] }
+    return (data ?? []) as SettingSource[]
+  } catch (err) {
+    console.warn('setting_sources:', err)
+    return []
+  }
+}
+
+export type TagZone = 'reading' | 'watch'
+export interface TagStat { tag: string; count: number; zone: TagZone }
+
+/** 按条目类型统计标签归属：阅读一区、观影/其他一区，不混用 */
+export function entryTagStats(entries: Entry[]): TagStat[] {
+  const m = new Map<string, { reading: number; watch: number; first: TagZone }>()
+  for (const e of entries) {
+    const z: TagZone = e.type === 'reading' ? 'reading' : 'watch'
+    for (const raw of e.tags || []) {
+      const t = raw.trim()
+      if (!t) continue
+      const cur = m.get(t)
+      if (cur) cur[z] += 1
+      else m.set(t, { reading: z === 'reading' ? 1 : 0, watch: z === 'watch' ? 1 : 0, first: z })
+    }
+  }
+  return Array.from(m.entries())
+    .map(([tag, s]) => ({
+      tag,
+      count: s.reading + s.watch,
+      zone: s.reading > s.watch ? 'reading' : s.watch > s.reading ? 'watch' : s.first,
+    }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+}
+
+/** 按标签下作品数量分档配色（粉 / 薄荷 / 淡紫；关系：薄荷 / 珊瑚 / 奶油黄） */
+export function tagToneClass(count: number, max: number, rel = false): string {
+  const r = count / Math.max(1, max)
+  if (rel) return r > 0.6 ? 'r1' : r > 0.3 ? 'r2' : 'r3'
+  return r > 0.6 ? 't1' : r > 0.3 ? 't2' : 't3'
 }
 
 export function splitTags(text: string): string[] {

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { fetchEntries, fetchCharacters, fetchSources, buildTree, formatDate, stars } from '../data'
+import { fetchEntries, fetchCharacters, fetchSources, fetchMoments, buildTree, formatDate, stars } from '../data'
 import type { TreeNode } from '../data'
-import type { Entry, Character } from '../types'
+import type { Entry, Character, EntryMoment } from '../types'
 import { TYPE_LABEL, SUBTYPE_LABEL, STATUS_LABEL } from '../types'
 import { extractUrl } from '../supabase'
 import Pagination from '../components/Pagination'
@@ -19,6 +19,7 @@ export default function EntryDetail() {
   const [entries, setEntries] = useState<Entry[]>([])
   const [characters, setCharacters] = useState<Character[]>([])
   const [sources, setSources] = useState<{ character_id: string; entry_id: string }[]>([])
+  const [moments, setMoments] = useState<EntryMoment[]>([])
   const [opened, setOpened] = useState(false)
   const [mode, setMode] = useState<'preview' | 'full'>('preview')
   const [childPage, setChildPage] = useState(1)
@@ -28,6 +29,7 @@ export default function EntryDetail() {
     fetchEntries().then(setEntries).catch(console.error)
     fetchCharacters().then(setCharacters).catch(console.error)
     fetchSources().then(setSources).catch(console.error)
+    fetchMoments().then(setMoments).catch(console.error)
   }, [])
   useEffect(() => {
     setOpened(false)
@@ -59,6 +61,7 @@ export default function EntryDetail() {
   }
   const relatedChars = characters.filter(c =>
     sources.some(s => s.character_id === c.id && s.entry_id === entry.id))
+  const myMoments = moments.filter(m => m.entry_id === entry.id)
 
   const directChildren = nodeMap.get(entry.id)?.children ?? []
   const childPages = Math.ceil(directChildren.length / CHILD_PAGE_SIZE)
@@ -150,14 +153,25 @@ export default function EntryDetail() {
             {entry.creator && <><dt>创作者</dt><dd>{entry.creator}</dd></>}
             <dt>状态</dt><dd>{STATUS_LABEL[entry.status]}</dd>
             {entry.rating != null && <><dt>评分</dt><dd className="stars">{stars(entry.rating)} {entry.rating.toFixed(1)}</dd></>}
-            <dt>开始</dt><dd>{formatDate(entry.started_at)}</dd>
-            <dt>完成</dt><dd>{formatDate(entry.finished_at)}</dd>
-            {entry.bvid && <><dt>BV 号</dt><dd>{entry.bvid}</dd></>}
             {extractUrl(entry.source_url) && <><dt>来源</dt><dd><a href={extractUrl(entry.source_url)!} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)' }}>打开原链接 ↗</a></dd></>}
             {entry.tags.length > 0 && <><dt>标签</dt><dd>{entry.tags.map(t => <Link className="entry-tag" to={`/tag/${encodeURIComponent(t)}`} key={t} style={{ marginRight: 6 }}>{t}</Link>)}</dd></>}
           </dl>
 
           {entry.note && <div className="detail-note">{entry.note}</div>}
+
+          {myMoments.length > 0 && (
+            <>
+              <div className="section-head"><h2>精彩瞬间</h2></div>
+              <table className="moment-view"><tbody>
+                {myMoments.map(m => (
+                  <tr key={m.id}>
+                    <td><span className="m-mark">{m.mark}</span></td>
+                    <td>{m.content}</td>
+                  </tr>
+                ))}
+              </tbody></table>
+            </>
+          )}
 
           {relatedChars.length > 0 && (
             <div style={{ marginTop: 28 }}>

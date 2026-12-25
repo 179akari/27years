@@ -52,28 +52,25 @@ export default function RelationNote() {
           {backTag && <> · <Link to={`/relation/${encodeURIComponent(backTag)}`}>返回「{backTag}」</Link></>}
         </p>
       </div>
-      <div className="note-sheet">
-        <div className="sheet-pair">
-          <Link to={`/character/${ca.id}`} title={ca.name}>
-            {ca.image_url ? <img src={ca.image_url} alt={ca.name} />
-              : <span className="sheet-avatar-ph">{ca.name.slice(0, 1)}</span>}
-          </Link>
-          <span className="heart">♡</span>
-          <Link to={`/character/${cb.id}`} title={cb.name}>
-            {cb.image_url ? <img src={cb.image_url} alt={cb.name} />
-              : <span className="sheet-avatar-ph">{cb.name.slice(0, 1)}</span>}
-          </Link>
-        </div>
-        <div className="sheet-tags">
-          {tags.map(t => <Link className="rel-tag" to={`/relation/${encodeURIComponent(t)}`} key={t}>{t}</Link>)}
-        </div>
-        <h4 className="sheet-label">关系阐释 <small>Relation Note</small></h4>
-        <div className={`sheet-body${note ? '' : ' empty'}`}>
-          {note || '还没有写下这段关系的阐释'}
-        </div>
-        <div className="sheet-actions">
-          <button className="btn" type="button" onClick={goEdit}>✎ 编辑这段关系</button>
-        </div>
+      <div className="sheet-pair">
+        <Link to={`/character/${ca.id}`} title={ca.name}>
+          {ca.image_url ? <img src={ca.image_url} alt={ca.name} />
+            : <span className="sheet-avatar-ph">{ca.name.slice(0, 1)}</span>}
+        </Link>
+        <span className="heart">♡</span>
+        <Link to={`/character/${cb.id}`} title={cb.name}>
+          {cb.image_url ? <img src={cb.image_url} alt={cb.name} />
+            : <span className="sheet-avatar-ph">{cb.name.slice(0, 1)}</span>}
+        </Link>
+      </div>
+      <div className="sheet-tags">
+        {tags.map(t => <Link className="rel-tag" to={`/relation/${encodeURIComponent(t)}`} key={t}>{t}</Link>)}
+      </div>
+      <div className={`rel-note-body${note ? '' : ' empty'}`}>
+        {note || '还没有写下这段关系的阐释'}
+      </div>
+      <div className="sheet-actions">
+        <button className="btn" type="button" onClick={goEdit}>✎ 编辑这段关系</button>
       </div>
     </>
   )

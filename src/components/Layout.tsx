@@ -8,7 +8,7 @@ const NAV = [
   { to: '/watching', cn: '观影', en: 'Watching' },
   { to: '/other', cn: '其他', en: 'Others' },
   { to: '/2027', cn: '年度', en: 'Annual' },
-  { to: '/characters', cn: '人物志', en: 'People' },
+  { to: '/characters', cn: '人物&设定', en: 'People & Settings' },
   { to: '/tags', cn: '标签', en: 'Index' },
 ]
 

@@ -7,6 +7,7 @@ import { Tags, TagDetail, RelationDetail } from './pages/Tags'
 import RelationNote from './pages/RelationNote'
 import Year from './pages/Year'
 import { Characters, CharacterDetail } from './pages/Characters'
+import SettingDetail from './pages/SettingDetail'
 import Login from './pages/Login'
 import Admin from './pages/Admin'
 
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="/2027" element={<Year />} />
           <Route path="/characters" element={<Characters />} />
           <Route path="/character/:id" element={<CharacterDetail />} />
+          <Route path="/setting/:id" element={<SettingDetail />} />
           <Route path="/login" element={<Login />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<Navigate to="/" replace />} />

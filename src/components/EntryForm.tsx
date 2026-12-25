@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { supabase, parseBV, extractUrl, uploadImage, compressImage } from '../supabase'
-import { fetchEntries, fetchSources } from '../data'
+import { fetchEntries, fetchSources, fetchMoments } from '../data'
 import ParentPicker from './ParentPicker'
 import TagPicker, { splitTags } from './TagPicker'
 import CharacterPicker from './CharacterPicker'
+import MomentEditor from './MomentEditor'
+import type { MomentDraft } from './MomentEditor'
 import type { Entry, EntryType, EntrySubtype, EntryStatus } from '../types'
 
 const empty = (): Partial<Entry> => ({
@@ -17,6 +19,7 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
   const [entries, setEntries] = useState<Entry[]>([])
   const [tagText, setTagText] = useState('')
   const [selectedChars, setSelectedChars] = useState<Set<string>>(new Set())
+  const [moments, setMoments] = useState<MomentDraft[]>([{ mark: '', content: '' }])
   const [file, setFile] = useState<File | null>(null)
   const [fileHint, setFileHint] = useState('')
   const [msg, setMsg] = useState('')
@@ -24,7 +27,7 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
 
   useEffect(() => { fetchEntries().then(setEntries).catch(console.error) }, [])
   useEffect(() => {
-    if (!id) { setForm(empty()); setTagText(''); setSelectedChars(new Set()); return }
+    if (!id) { setForm(empty()); setTagText(''); setSelectedChars(new Set()); setMoments([{ mark: '', content: '' }]); return }
     supabase.from('entries').select('*').eq('id', id).single().then(({ data }) => {
       if (data) {
         setForm(data as Entry)
@@ -33,6 +36,10 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
     })
     fetchSources().then(rows => {
       setSelectedChars(new Set(rows.filter(r => r.entry_id === id).map(r => r.character_id)))
+    }).catch(console.error)
+    fetchMoments().then(rows => {
+      const mine = rows.filter(m => m.entry_id === id).map(m => ({ mark: m.mark, content: m.content }))
+      setMoments(mine.length ? mine : [{ mark: '', content: '' }])
     }).catch(console.error)
   }, [id])
 
@@ -71,7 +78,8 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
       const payload = {
         type: form.type, subtype: form.subtype || null, title: form.title,
         creator: form.creator || null, status: form.status, rating: form.rating,
-        started_at: form.started_at || null, finished_at: form.finished_at || null,
+        started_at: form.started_at || null,
+        finished_at: form.finished_at || new Date().toISOString().slice(0, 10),
         tags: splitTags(tagText),
         note: form.note || null, cover_url: coverUrl, source_url: form.source_url || null,
         bvid: form.bvid || null, parent_id: form.parent_id || null, year: form.year || 2027,
@@ -95,6 +103,15 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
           const { error: insError } = await supabase.from('character_sources').insert(rows)
           if (insError) throw insError
         }
+      }
+      // 精彩瞬间：整组替换
+      const { error: delMoments } = await supabase.from('entry_moments').delete().eq('entry_id', entryId)
+      if (delMoments) throw delMoments
+      const momentRows = moments.filter(m => m.mark.trim() || m.content.trim())
+        .map((m, i) => ({ entry_id: entryId, position: i, mark: m.mark.trim(), content: m.content.trim() }))
+      if (momentRows.length > 0) {
+        const { error: insMoments } = await supabase.from('entry_moments').insert(momentRows)
+        if (insMoments) throw insMoments
       }
       onDone()
     } catch (err) {
@@ -140,26 +157,9 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
           <input type="number" min="0.5" max="5" step="0.5" value={form.rating ?? ''}
             onChange={e => set('rating', e.target.value === '' ? null : Number(e.target.value))} />
         </div>
-        <div className="form-field">
-          <label>年份</label>
-          <input type="number" value={form.year ?? 2027} onChange={e => set('year', Number(e.target.value))} />
-        </div>
-        <div className="form-field">
-          <label>开始日期</label>
-          <input type="date" value={form.started_at || ''} onChange={e => set('started_at', e.target.value || null)} />
-        </div>
-        <div className="form-field">
-          <label>完成日期</label>
-          <input type="date" value={form.finished_at || ''} onChange={e => set('finished_at', e.target.value || null)} />
-        </div>
         <div className="form-field full">
-          <label>来源链接（可直接粘贴整段分享文案，自动提取链接与 BV 号）</label>
-          <input value={form.source_url || ''} onChange={e => onSourceChange(e.target.value)} placeholder="粘贴 B 站分享文案或 https://…" />
-          {form.bvid && <span className="form-hint">已解析 BV 号：{form.bvid}</span>}
-        </div>
-        <div className="form-field">
-          <label>BV 号（可手填）</label>
-          <input value={form.bvid || ''} onChange={e => set('bvid', e.target.value || null)} />
+          <label>来源链接</label>
+          <input value={form.source_url || ''} onChange={e => onSourceChange(e.target.value)} placeholder="粘贴分享文案或 https://…" />
         </div>
         <div className="form-field full">
           <label>所属上级记录（可搜索，无限层级，可留空）</label>
@@ -171,8 +171,9 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
           />
         </div>
         <div className="form-field full">
-          <label>标签（可点选用过的标签，也可直接输入，逗号分隔）</label>
-          <TagPicker value={tagText} onChange={setTagText} entries={entries} />
+          <label>标签</label>
+          <TagPicker value={tagText} onChange={setTagText} entries={entries}
+            zone={form.type === 'reading' ? 'reading' : 'watch'} />
         </div>
         {(form.type === 'watching' || form.type === 'other') && (
           <div className="form-field full">
@@ -183,6 +184,10 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
         <div className="form-field full">
           <label>短评 / 笔记 / 剧情 summary</label>
           <textarea value={form.note || ''} onChange={e => set('note', e.target.value)} />
+        </div>
+        <div className="form-field full">
+          <label>精彩瞬间</label>
+          <MomentEditor value={moments} onChange={setMoments} />
         </div>
         <div className="form-field full">
           <label>封面图片（自动压缩为 WebP，长边不超过 1400px）</label>

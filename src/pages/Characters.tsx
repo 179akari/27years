@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { fetchCharacters, fetchEntries, fetchSources, fetchRelations, monthKey } from '../data'
-import type { Character, CharacterRelation, CharacterSource, Entry } from '../types'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { fetchCharacters, fetchEntries, fetchSources, fetchRelations, fetchSettings, monthKey } from '../data'
+import type { Character, CharacterRelation, CharacterSource, Entry, SettingItem } from '../types'
 import Pagination from '../components/Pagination'
 import { EntrySearchResults, SearchBar } from '../components/EntrySearch'
 
@@ -21,13 +21,18 @@ export function Characters() {
   const [chars, setChars] = useState<Character[]>([])
   const [entries, setEntries] = useState<Entry[]>([])
   const [sources, setSources] = useState<CharacterSource[]>([])
+  const [settings, setSettings] = useState<SettingItem[]>([])
   const [page, setPage] = useState(1)
   const [q, setQ] = useState('')
+  const [params, setParams] = useSearchParams()
+  const col = params.get('col') === 'settings' ? 'settings' : 'chars'
+  const switchCol = (c: 'chars' | 'settings') => setParams(c === 'settings' ? { col: 'settings' } : {}, { replace: true })
 
   useEffect(() => {
     fetchCharacters().then(setChars).catch(console.error)
     fetchEntries().then(setEntries).catch(console.error)
     fetchSources().then(setSources).catch(console.error)
+    fetchSettings().then(setSettings).catch(console.error)
   }, [])
 
   const kw = q.trim().toLowerCase()
@@ -51,43 +56,78 @@ export function Characters() {
   return (
     <>
       <div className="page-head">
-        <div className="page-kicker">People</div>
-        <h1 className="page-title">人物志</h1>
-        <p className="page-sub">在书影与游戏里认识的角色，一只只收进牛皮纸档案袋里。</p>
+        <div className="page-kicker">People &amp; Settings</div>
+        <h1 className="page-title">人物&amp;设定</h1>
+        <p className="page-sub">在书影与游戏里认识的角色与设定，一只只收进牛皮纸档案袋里。</p>
         <span className="paperclip" aria-hidden="true" />
       </div>
 
-      <div className="toolbar reveal-1">
-        <SearchBar value={q} onChange={changeQuery} placeholder="搜索人物，或直接搜索条目（含最下级）…" />
-        <span className="count-pill">共 {shownChars.length} 份档案</span>
+      <div className="subtabs">
+        <button type="button" className={`subtab${col === 'chars' ? ' on' : ''}`} onClick={() => switchCol('chars')}>人物志</button>
+        <button type="button" className={`subtab${col === 'settings' ? ' on' : ''}`} onClick={() => switchCol('settings')}>设定志</button>
       </div>
 
-      {kw && <EntrySearchResults entries={entries} keyword={q} allEntries={entries} />}
+      {col === 'chars' ? (
+        <>
+          <div className="toolbar reveal-1">
+            <SearchBar value={q} onChange={changeQuery} placeholder="搜索人物，或直接搜索条目（含最下级）…" />
+            <span className="count-pill">共 {shownChars.length} 份档案</span>
+          </div>
 
-      <div className="section-head" style={{ marginTop: kw ? 30 : 0 }}>
-        <h2>人物</h2>
-        <span className="count">{shownChars.length} 位</span>
-      </div>
-      {shownChars.length === 0 ? <div className="empty">暂无匹配的人物</div> : (
+          {kw && <EntrySearchResults entries={entries} keyword={q} allEntries={entries} />}
+
+          <div className="section-head" style={{ marginTop: kw ? 30 : 0 }}>
+            <h2>人物</h2>
+            <span className="count">{shownChars.length} 位</span>
+          </div>
+          {shownChars.length === 0 ? <div className="empty">暂无匹配的人物</div> : (
+            <div className="dossier-grid">
+              {pageChars.map(c => {
+                const idx = order.get(c.id) ?? 0
+                const st = FOLDER_STYLES[idx % FOLDER_STYLES.length]
+                return (
+                  <Link className="folder" to={`/character/${c.id}`} key={c.id}
+                    style={{ '--rot': st.rot } as React.CSSProperties}>
+                    <div className="folder-tab"><span className="tab-pin" />{c.name}</div>
+                    <div className="folder-body">
+                      <span className={`washi ${st.washi} tl`} aria-hidden="true" />
+                      <div className="folder-photo">
+                        {c.image_url
+                          ? <img src={c.image_url} alt={c.name} loading="lazy" />
+                          : <div className="photo-ph">{c.name.slice(0, 1)}</div>}
+                        <div className="photo-cap">{c.name}</div>
+                      </div>
+                      <div className="folder-meta">
+                        <div className="folder-no">No. {String(idx + 1).padStart(3, '0')}
+                          <small>出处 {srcCount.get(c.id) || 0} 部</small>
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                )
+              })}
+            </div>
+          )}
+          <Pagination total={shownChars.length} page={safePage} pageSize={PAGE_SIZE}
+            onChange={p => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+        </>
+      ) : (
         <div className="dossier-grid">
-          {pageChars.map(c => {
-            const idx = order.get(c.id) ?? 0
+          {settings.map((s, idx) => {
             const st = FOLDER_STYLES[idx % FOLDER_STYLES.length]
             return (
-              <Link className="folder" to={`/character/${c.id}`} key={c.id}
+              <Link className="folder" to={`/setting/${s.id}`} key={s.id}
                 style={{ '--rot': st.rot } as React.CSSProperties}>
-                <div className="folder-tab"><span className="tab-pin" />{c.name}</div>
+                <div className="folder-tab"><span className="tab-pin" />{s.name}</div>
                 <div className="folder-body">
                   <span className={`washi ${st.washi} tl`} aria-hidden="true" />
                   <div className="folder-photo">
-                    {c.image_url
-                      ? <img src={c.image_url} alt={c.name} loading="lazy" />
-                      : <div className="photo-ph">{c.name.slice(0, 1)}</div>}
-                    <div className="photo-cap">{c.name}</div>
+                    <div className="photo-ph">{s.name.slice(0, 1)}</div>
+                    <div className="photo-cap">{s.name}</div>
                   </div>
                   <div className="folder-meta">
                     <div className="folder-no">No. {String(idx + 1).padStart(3, '0')}
-                      <small>出处 {srcCount.get(c.id) || 0} 部</small>
+                      <small>{s.rows.length} 行 · {s.highlight_col >= 0 ? `圈画第 ${s.highlight_col + 1} 列` : '未设圈画列'}</small>
                     </div>
                   </div>
                 </div>
@@ -96,8 +136,6 @@ export function Characters() {
           })}
         </div>
       )}
-      <Pagination total={shownChars.length} page={safePage} pageSize={PAGE_SIZE}
-        onChange={p => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
     </>
   )
 }
@@ -133,7 +171,7 @@ export function CharacterDetail() {
 
   return (
     <>
-      <div className="breadcrumb"><Link to="/characters">人物志</Link><span>/</span>档案 No.{no}</div>
+      <div className="breadcrumb"><Link to="/characters">人物&amp;设定</Link><span>/</span>档案 No.{no}</div>
       <div className="dossier-open">
         <div className="open-tab">{c.name}</div>
         <span className="washi mint tr" aria-hidden="true" />

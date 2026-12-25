@@ -53,6 +53,30 @@ export interface RelationDraft {
   note: string
 }
 
+/** 条目精彩瞬间：时刻/集数标记 + 解释 */
+export interface EntryMoment {
+  id: string
+  entry_id: string
+  position: number
+  mark: string
+  content: string
+}
+
+/** 设定志：rows 为二维数组，highlight_col 为圈画列序号（-1 表示不圈画） */
+export interface SettingItem {
+  id: string
+  name: string
+  rows: string[][]
+  highlight_col: number
+  created_at?: string
+  updated_at?: string
+}
+
+export interface SettingSource {
+  setting_id: string
+  entry_id: string
+}
+
 export const TYPE_LABEL: Record<EntryType, string> = {
   reading: '阅读',
   watching: '观影',

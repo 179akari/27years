@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { fetchEntries, fetchCharacters, fetchRelations, leafEntries, relationStats } from '../data'
+import { fetchEntries, fetchCharacters, fetchRelations, leafEntries, entryTagStats, relationStats, tagToneClass } from '../data'
 import type { Character, CharacterRelation, Entry } from '../types'
 
 export function Tags() {
@@ -12,15 +12,16 @@ export function Tags() {
   }, [])
 
   const leaves = useMemo(() => leafEntries(entries), [entries])
-  const counts = useMemo(() => {
-    const m = new Map<string, number>()
-    leaves.forEach(e => e.tags.forEach(t => m.set(t, (m.get(t) || 0) + 1)))
-    return Array.from(m.entries()).sort((a, b) => b[1] - a[1])
-  }, [leaves])
+  const stats = useMemo(() => entryTagStats(leaves), [leaves])
+  const readStats = useMemo(() => stats.filter(s => s.zone === 'reading'), [stats])
+  const watchStats = useMemo(() => stats.filter(s => s.zone === 'watch'), [stats])
   const relCounts = useMemo(() => relationStats(relations), [relations])
-  const max = counts[0]?.[1] || 1
+  const maxRead = readStats[0]?.count || 1
+  const maxWatch = watchStats[0]?.count || 1
   const maxRel = relCounts[0]?.[1] || 1
-  const all = useMemo(() => [...counts, ...relCounts].sort((a, b) => b[1] - a[1]), [counts, relCounts])
+  const all = useMemo(() =>
+    [...stats.map(s => [s.tag, s.count] as [string, number]), ...relCounts]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), [stats, relCounts])
 
   return (
     <>
@@ -34,6 +35,7 @@ export function Tags() {
         <div className="live-cell">
           <div className="live-k">标签总数 · Tags</div>
           <div className="live-v">{all.length}<small> 个</small></div>
+          <div className="live-sub">阅读 {readStats.length} · 观影/其他 {watchStats.length} · 关系 {relCounts.length}</div>
         </div>
         <div className="live-cell">
           <div className="live-k">关系种类 · Relations</div>
@@ -45,38 +47,43 @@ export function Tags() {
         </div>
       </div>
 
-      <section className="filmstrip reveal">
-        <div className="film-head">
-          <span className="month-label">类型</span>
-          <span className="count">TYPE × {counts.length}</span>
-        </div>
-        {counts.length === 0 ? <div className="empty">暂无标签</div> : (
-          <div className="tag-cloud">
-            {counts.map(([t, c]) => (
-              <Link key={t} to={`/tag/${encodeURIComponent(t)}`}
-                className={c / max > 0.6 ? 't1' : c / max > 0.3 ? 't2' : 't3'}>
-                {t} <span style={{ color: 'var(--ink-faint)', fontSize: 11 }}>{c}</span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-
       <section className="filmstrip rel reveal">
         <div className="film-head">
           <span className="month-label rel-label">关系</span>
           <span className="count">RELATION × {relCounts.length}</span>
         </div>
-        {relCounts.length === 0 ? <div className="empty">暂无关系标签</div> : (
-          <div className="tag-cloud">
-            {relCounts.map(([t, c]) => (
-              <Link key={t} to={`/relation/${encodeURIComponent(t)}`}
-                className={c / maxRel > 0.6 ? 'r1' : c / maxRel > 0.3 ? 'r2' : 'r3'}>
-                {t} <em>{c}</em>
-              </Link>
-            ))}
-          </div>
-        )}
+        <div className="tag-scroll"><div className="tag-wrap">
+          {relCounts.map(([t, c]) => (
+            <Link key={t} to={`/relation/${encodeURIComponent(t)}`}
+              className={`tag-pill ${tagToneClass(c, maxRel, true)}`}>{t}<em>{c}</em></Link>
+          ))}
+        </div></div>
+      </section>
+
+      <section className="filmstrip reveal">
+        <div className="film-head">
+          <span className="month-label read-label">阅读</span>
+          <span className="count">READING × {readStats.length}</span>
+        </div>
+        <div className="tag-scroll"><div className="tag-wrap">
+          {readStats.map(s => (
+            <Link key={s.tag} to={`/tag/${encodeURIComponent(s.tag)}`}
+              className={`tag-pill ${tagToneClass(s.count, maxRead)}`}>{s.tag}<em>{s.count}</em></Link>
+          ))}
+        </div></div>
+      </section>
+
+      <section className="filmstrip reveal">
+        <div className="film-head">
+          <span className="month-label">观影 / 其他</span>
+          <span className="count">WATCHING × {watchStats.length}</span>
+        </div>
+        <div className="tag-scroll"><div className="tag-wrap">
+          {watchStats.map(s => (
+            <Link key={s.tag} to={`/tag/${encodeURIComponent(s.tag)}`}
+              className={`tag-pill ${tagToneClass(s.count, maxWatch)}`}>{s.tag}<em>{s.count}</em></Link>
+          ))}
+        </div></div>
       </section>
     </>
   )
