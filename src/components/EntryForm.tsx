@@ -154,7 +154,7 @@ export default function EntryForm({ id, onDone }: { id?: string; onDone: () => v
         </div>
         <div className="form-field">
           <label>评分（0.5 – 5.0，留空为不评分）</label>
-          <input type="number" min="0.5" max="5" step="0.5" value={form.rating ?? ''}
+          <input type="number" min="0.5" max="5" step="0.01" value={form.rating ?? ''}
             onChange={e => set('rating', e.target.value === '' ? null : Number(e.target.value))} />
         </div>
         <div className="form-field full">

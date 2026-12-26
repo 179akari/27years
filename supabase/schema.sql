@@ -13,7 +13,7 @@ create table if not exists public.entries (
   title       text not null,
   creator     text,
   status      text not null default 'done' check (status in ('want', 'doing', 'done', 'dropped')),
-  rating      numeric(2, 1) check (rating >= 0.5 and rating <= 5.0),
+  rating      numeric(3, 2) check (rating >= 0.5 and rating <= 5.0),
   started_at  date,
   finished_at date,
   tags        text[] not null default '{}',

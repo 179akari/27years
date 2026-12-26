@@ -152,7 +152,7 @@ export default function EntryDetail() {
             <dt>类型</dt><dd>{TYPE_LABEL[entry.type]}{entry.subtype ? ` · ${SUBTYPE_LABEL[entry.subtype]}` : ''}</dd>
             {entry.creator && <><dt>创作者</dt><dd>{entry.creator}</dd></>}
             <dt>状态</dt><dd>{STATUS_LABEL[entry.status]}</dd>
-            {entry.rating != null && <><dt>评分</dt><dd className="stars">{stars(entry.rating)} {entry.rating.toFixed(1)}</dd></>}
+            {entry.rating != null && <><dt>评分</dt><dd className="stars">{stars(entry.rating)} {Number(entry.rating)}</dd></>}
             {extractUrl(entry.source_url) && <><dt>来源</dt><dd><a href={extractUrl(entry.source_url)!} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)' }}>打开原链接 ↗</a></dd></>}
             {entry.tags.length > 0 && <><dt>标签</dt><dd>{entry.tags.map(t => <Link className="entry-tag" to={`/tag/${encodeURIComponent(t)}`} key={t} style={{ marginRight: 6 }}>{t}</Link>)}</dd></>}
           </dl>
